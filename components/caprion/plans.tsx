@@ -40,7 +40,7 @@ const plans: Plan[] = [
     tagline: 'Conheça o Caprion com uma conta gratuita.',
     priceCents: 0,
     cadence: '',
-    features: ['Até 12 mensagens por conversa', 'Acesso ao chat e ao modelo principal'],
+    features: ['Até 12 mensagens no total por conta', 'Acesso ao chat e ao modelo principal'],
   },
   {
     id: PRO_PLAN.id,
@@ -48,7 +48,7 @@ const plans: Plan[] = [
     tagline: 'Mais espaço para continuar pensando.',
     priceCents: PRO_PLAN.amountCents,
     cadence: '/ 30 dias',
-    features: [`Até ${PRO_MESSAGE_LIMIT} mensagens por conversa`, 'Acesso Pro por 30 dias', 'Pagamento único via Pix, sem renovação automática'],
+    features: [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 30 dias', 'Pagamento único via Pix, sem renovação automática'],
   },
   {
     id: LIFETIME_PLAN.id,
@@ -56,7 +56,7 @@ const plans: Plan[] = [
     tagline: 'Um pagamento. Acesso sem prazo de expiração.',
     priceCents: LIFETIME_PLAN.amountCents,
     cadence: 'pagamento único',
-    features: [`Até ${PRO_MESSAGE_LIMIT} mensagens por conversa`, 'Acesso permanente à experiência Pro', 'Liberação após confirmação do Pix, sem renovação'],
+    features: ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Liberação após confirmação do Pix, sem renovação'],
     featured: true,
   },
 ]

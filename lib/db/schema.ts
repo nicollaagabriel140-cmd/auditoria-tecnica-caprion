@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 
 export const paymentOrders = pgTable(
   'payment_orders',
@@ -29,6 +29,14 @@ export const paymentOrders = pgTable(
     ),
   ],
 )
+
+export const chatUsage = pgTable('chat_usage', {
+  userId: text('userId').primaryKey(),
+  freeMessages: integer('freeMessages').notNull().default(0),
+  proDate: date('proDate', { mode: 'string' }).notNull().defaultNow(),
+  proMessages: integer('proMessages').notNull().default(0),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+})
 
 export const chatConversations = pgTable(
   'chat_conversations',

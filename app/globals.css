@@ -39,10 +39,12 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
     min-height: 100dvh;
+    overflow-x: clip;
   }
   ::selection {
     background: rgb(244 205 163 / 0.35);

@@ -10,7 +10,7 @@ export function Closing() {
           Traga a pergunta. <em className="text-sun">A gente pensa junto.</em>
         </h2>
         <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted-foreground">
-          Crie sua conta para conversar. No plano grátis, você tem até 12 mensagens por conversa; os planos pagos ampliam seu acesso.
+          Crie sua conta para conversar. O plano grátis oferece até 12 mensagens vinculadas à sua conta; consulte os detalhes dos planos pagos.
         </p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
           <Link href="/chat" className="rounded-full bg-[#f7efe4] px-7 py-3.5 text-sm font-medium text-[#0a1c2b] transition-transform hover:scale-[1.02]">Começar a conversar</Link>

@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { streamText, type ModelMessage } from 'ai'
-import { and, eq, gt, isNull, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
 import { CAPRION_SYSTEM_PROMPT } from '@/lib/caprion-policy'
 import { db } from '@/lib/db'
-import { userEntitlements } from '@/lib/db/schema'
+import { chatUsage, userEntitlements } from '@/lib/db/schema'
 import { FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
 export const maxDuration = 60
 
-const MAX_MESSAGES = PRO_MESSAGE_LIMIT * 2
+const MAX_MESSAGES = 120
 const MAX_MESSAGE_LENGTH = 12_000
 const MAX_ATTACHMENTS = 4
 const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
@@ -28,6 +28,49 @@ const SUPPORTED_TYPES = new Set([
 ])
 
 const rateBuckets = new Map<string, { startedAt: number; count: number }>()
+
+async function reserveMessage(userId: string, isPro: boolean, today: string) {
+  if (isPro) {
+    const [usage] = await db
+      .insert(chatUsage)
+      .values({ userId, proDate: today, proMessages: 1 })
+      .onConflictDoUpdate({
+        target: chatUsage.userId,
+        set: {
+          proDate: today,
+          proMessages: sql`case when ${chatUsage.proDate} = ${today}::date then ${chatUsage.proMessages} + 1 else 1 end`,
+          updatedAt: new Date(),
+        },
+        setWhere: sql`${chatUsage.proDate} <> ${today}::date or ${chatUsage.proMessages} < ${PRO_MESSAGE_LIMIT}`,
+      })
+      .returning({ count: chatUsage.proMessages })
+    return usage ? { count: usage.count, isPro } : null
+  }
+
+  const [usage] = await db
+    .insert(chatUsage)
+    .values({ userId, proDate: today, freeMessages: 1 })
+    .onConflictDoUpdate({
+      target: chatUsage.userId,
+      set: { freeMessages: sql`${chatUsage.freeMessages} + 1`, updatedAt: new Date() },
+      setWhere: sql`${chatUsage.freeMessages} < ${FREE_MESSAGE_LIMIT}`,
+    })
+    .returning({ count: chatUsage.freeMessages })
+  return usage ? { count: usage.count, isPro } : null
+}
+
+async function releaseMessage(userId: string, isPro: boolean, today: string) {
+  await db
+    .update(chatUsage)
+    .set(isPro
+      ? { proMessages: sql`greatest(${chatUsage.proMessages} - 1, 0)`, updatedAt: new Date() }
+      : { freeMessages: sql`greatest(${chatUsage.freeMessages} - 1, 0)`, updatedAt: new Date() },
+    )
+    .where(and(
+      eq(chatUsage.userId, userId),
+      isPro ? and(eq(chatUsage.proDate, today), gt(chatUsage.proMessages, 0)) : gt(chatUsage.freeMessages, 0),
+    ))
+}
 
 type IncomingMessage = {
   role: 'user' | 'assistant'
@@ -194,6 +237,7 @@ function logModelError(error: unknown, requestId: string, userId: string) {
 export async function POST(request: NextRequest) {
   const requestId = request.headers.get('x-vercel-id')?.split(',')[0].trim() || randomUUID()
   let userId: string | null = null
+  let usageReservation: { userId: string; isPro: boolean; today: string } | null = null
   try {
     if (!hasSameOrigin(request)) {
       return errorResponse('Origem da solicitação não autorizada.', 403)
@@ -252,13 +296,8 @@ export async function POST(request: NextRequest) {
         ),
       )
       .limit(1)
-    const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === LIFETIME_PLAN.id
-    const messageLimit = hasProAccess ? PRO_MESSAGE_LIMIT : FREE_MESSAGE_LIMIT
-    const userMessageCount = messages.filter((message) => message.role === 'user').length
-    if (userMessageCount > messageLimit) {
-      return errorResponse(`Este plano permite até ${messageLimit} mensagens por conversa.`, 403)
-    }
-
+    const hasLifetimeAccess = entitlement?.plan === LIFETIME_PLAN.id
+    const hasProAccess = entitlement?.plan === PRO_PLAN.id || hasLifetimeAccess
     const rawAttachments = latest.attachments ?? []
     if (!Array.isArray(rawAttachments) || rawAttachments.length > MAX_ATTACHMENTS) {
       return errorResponse('Anexe até quatro arquivos por mensagem.', 400)
@@ -311,6 +350,22 @@ export async function POST(request: NextRequest) {
       return errorResponse('O atendimento por IA está temporariamente indisponível.', 503)
     }
 
+    const today = new Date().toISOString().slice(0, 10)
+    const reservation = hasLifetimeAccess
+      ? { count: 0, isPro: false }
+      : await reserveMessage(session.user.id, hasProAccess, today)
+    if (!reservation) {
+      return errorResponse(
+        hasProAccess
+          ? `Este plano permite até ${PRO_MESSAGE_LIMIT} mensagens por dia.`
+          : `O plano grátis inclui até ${FREE_MESSAGE_LIMIT} mensagens no total da conta.`,
+        403,
+      )
+    }
+    if (!hasLifetimeAccess) {
+      usageReservation = { userId: session.user.id, isPro: hasProAccess, today }
+    }
+
     const openrouter = createOpenRouter({ apiKey: openRouterApiKey })
     const streamAbortController = new AbortController()
     const abortSignal = AbortSignal.any([request.signal, streamAbortController.signal])
@@ -358,6 +413,11 @@ export async function POST(request: NextRequest) {
               emit({ type: 'error', message: modelErrorMessage(error) })
             }
           } finally {
+            if (failed || abortSignal.aborted) {
+              const reserved = usageReservation
+              usageReservation = null
+              if (reserved) await releaseMessage(reserved.userId, reserved.isPro, reserved.today)
+            }
             if (!abortSignal.aborted) controller.close()
           }
         })()
@@ -375,6 +435,11 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error) {
+    const reserved = usageReservation
+    usageReservation = null
+    if (reserved) {
+      await releaseMessage(reserved.userId, reserved.isPro, reserved.today).catch(() => {})
+    }
     logModelError(error, requestId, userId ?? 'unknown')
     return errorResponse('Não foi possível responder agora. Tente novamente em instantes.', 500)
   }

@@ -99,7 +99,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
     if (existing) {
       await db
         .update(chatConversations)
-        .set({ messages, updatedAt: now })
+        .set({ title, messages, updatedAt: now })
         .where(and(eq(chatConversations.id, id), eq(chatConversations.userId, uid)))
     } else {
       await db.insert(chatConversations).values({
