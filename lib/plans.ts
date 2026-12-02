@@ -1,0 +1,18 @@
+export const FREE_MESSAGE_LIMIT = 12
+export const PRO_MESSAGE_LIMIT = 24
+
+export const PRO_PLAN = {
+  id: 'pro',
+  name: 'Pro',
+  amountCents: 3000,
+  billingPeriod: 'monthly',
+  durationDays: 30,
+} as const
+
+export const LIFETIME_PLAN = {
+  id: 'lifetime',
+  name: 'Vitalício',
+  amountCents: 90000,
+  billingPeriod: 'one_time',
+  durationDays: null,
+} as const
