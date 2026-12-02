@@ -9,12 +9,13 @@ export const metadata: Metadata = {
 }
 
 type LoginPageProps = {
-  searchParams: Promise<{ next?: string }>
+  searchParams: Promise<{ next?: string; mode?: string }>
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { next } = await searchParams
+  const { next, mode } = await searchParams
   const redirectTo = next?.startsWith('/') && !next.startsWith('//') ? next : '/planos'
+  const initialMode = mode === 'criar' ? 'criar' : 'entrar'
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-5 py-6 sm:px-10 sm:py-9">
@@ -31,7 +32,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <div className="flex flex-1 items-center justify-center gap-16 py-10 lg:justify-between">
         <section className="rise hidden max-w-xl lg:block">
           <p className="mb-6 text-xs tracking-[0.28em] text-sun uppercase">
-            Caprion · assistente de IA
+            Acesso ao Caprion
           </p>
           <h2 className="font-display text-[5.5rem] leading-[0.95] text-balance">
             Uma conversa <em className="text-sun">aberta</em>, sem rodeios.
@@ -40,7 +41,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Perguntas difíceis, novas ideias e respostas diretas. Entre ou crie uma conta para conversar com o Caprion.
           </p>
         </section>
-        <LoginForm redirectTo={redirectTo} />
+        <LoginForm redirectTo={redirectTo} initialMode={initialMode} />
       </div>
 
       <footer className="text-center text-xs text-muted-foreground/70 lg:text-left">

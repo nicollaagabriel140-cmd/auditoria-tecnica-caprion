@@ -6,7 +6,7 @@ export function ConversationPreview() {
     <section aria-label="Exemplo de conversa" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-10 sm:py-12">
       <div className="grid items-center gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
         <div>
-          <p className="mb-4 text-xs tracking-[0.26em] text-sun uppercase">Menos resposta pronta</p>
+          <p className="mb-4 text-xs tracking-[0.26em] text-sun uppercase">Conversas com contexto</p>
           <h2 className="font-display text-4xl leading-[1.02] text-balance sm:text-5xl">Uma conversa que acompanha <em className="text-sun">o seu raciocínio.</em></h2>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">Peça contrapontos, aprofunde uma hipótese ou comece por uma pergunta que ainda não sabe formular direito.</p>
         </div>

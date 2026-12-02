@@ -15,8 +15,11 @@ export function SiteHeader() {
         <Link href="/planos" className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-4">
           Planos
         </Link>
-        <Link href="/login" className="glass rounded-full px-4 py-2 text-sm transition-colors hover:bg-white/10 sm:px-5">
+        <Link href="/login" className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-4">
           Entrar
+        </Link>
+        <Link href="/login?mode=criar" className="glass rounded-full px-4 py-2 text-sm transition-colors hover:bg-white/10 sm:px-5">
+          Criar conta
         </Link>
       </nav>
     </header>

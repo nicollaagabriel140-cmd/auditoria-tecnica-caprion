@@ -1,8 +1,8 @@
-import { Cpu, KeyRound, LockKeyhole, Webhook } from 'lucide-react'
+import { KeyRound, LockKeyhole, MessageCircle, Webhook } from 'lucide-react'
 
 const details = [
   {
-    icon: Cpu,
+    icon: MessageCircle,
     title: 'Modelo e processamento',
     copy: 'O Caprion usa Google Gemini 3.7 Flash pela OpenRouter. Mensagens e anexos enviados ao chat seguem para esse provedor para gerar a resposta.',
   },

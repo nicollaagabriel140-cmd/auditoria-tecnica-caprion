@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Plus, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { Logo } from './logo'
@@ -120,7 +120,7 @@ export function ChatSidebar({
             href="/planos"
             className="flex items-center justify-center gap-2.5 rounded-full bg-[#f7efe4] py-3 text-sm font-medium text-[#0a1c2b] transition-transform hover:scale-[1.02]"
           >
-            <Sparkles className="size-4" />
+            <ArrowRight className="size-4" aria-hidden="true" />
             Assinar um plano
           </Link>
 

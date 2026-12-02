@@ -1,14 +1,10 @@
-import { ArrowDown, ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 
 export function Hero() {
   return (
     <section className="mx-auto grid min-h-[76dvh] w-full max-w-6xl items-center gap-12 px-5 pt-8 pb-16 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
       <div>
-        <p className="rise mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs tracking-wide text-foreground/75" style={{ animationDelay: '40ms' }}>
-          <span className="size-1.5 rounded-full bg-sea" aria-hidden="true" />
-          IA conversacional em português
-        </p>
         <h1 className="rise max-w-3xl font-display text-[3.5rem] leading-[0.96] text-balance sm:text-7xl lg:text-[5.7rem]" style={{ animationDelay: '100ms' }}>
           Pense com mais <em className="text-sun">liberdade.</em>
         </h1>
@@ -34,15 +30,8 @@ export function Hero() {
       <div className="rise relative mx-auto w-full max-w-md lg:ml-auto" style={{ animationDelay: '260ms' }}>
         <div className="absolute -inset-6 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgba(134,217,227,0.13),transparent_68%)] blur-xl" aria-hidden="true" />
         <div className="glass-deep relative overflow-hidden rounded-[2rem] p-6 sm:p-8">
-          <div className="flex items-center justify-between border-b border-white/10 pb-5">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-full bg-sun/10 text-sun"><Sparkles className="size-4" aria-hidden="true" /></span>
-              <div>
-                <p className="text-sm font-medium">Uma conversa, sem roteiro</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">Caprion · assistente de IA</p>
-              </div>
-            </div>
-            <span className="size-2 rounded-full bg-sea" aria-label="Disponível" />
+          <div className="border-b border-white/10 pb-5">
+            <p className="font-display text-2xl">Caprion</p>
           </div>
           <div className="space-y-5 py-7">
             <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-white/[0.08] px-4 py-3.5 text-sm leading-relaxed text-foreground/90">

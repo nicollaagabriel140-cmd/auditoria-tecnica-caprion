@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { paymentOrders, userEntitlements } from '@/lib/db/schema'
 import { LIFETIME_PLAN, PRO_PLAN } from '@/lib/plans'
 import { readSmokePayPixCharge } from '@/lib/payments/smokepay'
+import { enforceRateLimits, getClientIp } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -207,6 +208,26 @@ export async function POST(request: NextRequest) {
       .limit(1)
 
     if (activeCheckout) return json(await getCheckoutState(user.id))
+
+    const clientIp = getClientIp(request)
+    const rateLimit = await enforceRateLimits([
+      { key: `payment:user:${user.id}`, limit: 2, windowSeconds: 60 * 60 },
+      ...(clientIp
+        ? [{ key: `payment:ip:${clientIp}`, limit: 6, windowSeconds: 60 * 60 }]
+        : []),
+    ])
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Muitas solicitações de pagamento. Tente novamente mais tarde.' },
+        {
+          status: 429,
+          headers: {
+            'Cache-Control': 'no-store, max-age=0',
+            'Retry-After': String(rateLimit.retryAfterSeconds),
+          },
+        },
+      )
+    }
 
     const externalId = `caprion_${createHash('sha256')
       .update(`${user.id}:${selectedPlan.id}:${idempotencyKey}`)
