@@ -1,5 +1,4 @@
 import { Closing } from '@/components/caprion/home/closing'
-import { ConversationPreview } from '@/components/caprion/home/conversation-preview'
 import { Hero } from '@/components/caprion/home/hero'
 import { Principles } from '@/components/caprion/home/principles'
 import { SiteHeader } from '@/components/caprion/home/site-header'
@@ -17,7 +16,6 @@ export default async function Home() {
       <SiteHeader />
       <main>
         <Hero />
-        <ConversationPreview />
         <Principles />
         <section
           id="planos"

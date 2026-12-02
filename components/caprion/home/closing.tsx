@@ -25,7 +25,7 @@ export function Closing() {
           <Link href="#como-funciona" className="transition-colors hover:text-foreground">Como funciona</Link>
           <Link href="#seguranca" className="transition-colors hover:text-foreground">Segurança e privacidade</Link>
         </nav>
-        <p>caprion.site &middot; &copy; {new Date().getFullYear()} Caprion</p>
+        <p>caprion.site &copy; {new Date().getFullYear()} Caprion</p>
       </footer>
     </>
   )
