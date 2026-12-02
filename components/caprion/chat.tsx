@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { type ChatMessage, sendToCaprion } from '@/lib/chat-handler'
 import { ChatAttachments, type PendingAttachment } from './chat-attachments'
-import { ChatSidebar } from './chat-sidebar'
+import { ChatSidebar, type ConversationSummary } from './chat-sidebar'
 import { FREE_MESSAGE_LIMIT } from '@/lib/plans'
 import { Logo, Mark } from './logo'
 
@@ -36,14 +36,27 @@ function readAsDataUrl(file: File) {
   })
 }
 
+function titleFrom(message: ChatMessage) {
+  const base = message.text.trim() || message.attachments?.[0]?.name || 'Nova conversa'
+  return base.replace(/\s+/g, ' ').slice(0, 60)
+}
+
 export function Chat({
   messageLimit = FREE_MESSAGE_LIMIT,
   accessLabel = 'Grátis',
+  initialConversationId,
+  initialMessages = [],
+  initialConversations = [],
 }: {
   messageLimit?: number
   accessLabel?: string
+  initialConversationId?: string
+  initialMessages?: ChatMessage[]
+  initialConversations?: ConversationSummary[]
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
+  const [conversations, setConversations] = useState(initialConversations)
+  const conversationIdRef = useRef<string | null>(initialConversationId ?? null)
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([])
   const [attachmentError, setAttachmentError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,6 +77,33 @@ export function Chat({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
+
+  function persist(id: string, list: ChatMessage[]) {
+    const first = list.find((item) => item.role === 'user')
+    const title = first ? titleFrom(first) : 'Nova conversa'
+    fetch(`/api/conversations/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title,
+        messages: list.map(({ id: messageId, role, text, attachments }) => ({
+          id: messageId,
+          role,
+          text,
+          attachments: attachments?.map(({ name, type }) => ({ name, type })),
+        })),
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) return
+        const updatedAt = new Date().toISOString()
+        setConversations((current) => [
+          { id, title, updatedAt },
+          ...current.filter((item) => item.id !== id),
+        ])
+      })
+      .catch(() => {})
+  }
 
   function addAttachments(files: File[]) {
     setAttachmentError('')
@@ -112,7 +152,13 @@ export function Chat({
       attachments: attachments.map(({ id, file, type }) => ({ id, name: file.name, type })),
     }
     const history = [...messages, message]
+    if (!conversationIdRef.current) {
+      conversationIdRef.current = crypto.randomUUID()
+      window.history.replaceState(null, '', `/chat?c=${conversationIdRef.current}`)
+    }
+    const conversationId = conversationIdRef.current
     setMessages(history)
+    persist(conversationId, history)
     setInput('')
     setFailed('')
     setAttachmentError('')
@@ -138,10 +184,9 @@ export function Chat({
         current.filter((item) => !attachments.some(({ id }) => id === item.id)),
       )
       if (reply) {
-        setMessages((prev) => [
-          ...prev,
-          { id: crypto.randomUUID(), role: 'assistant', text: reply },
-        ])
+        const answer: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: reply }
+        setMessages([...history, answer])
+        persist(conversationId, [...history, answer])
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -163,11 +208,19 @@ export function Chat({
 
   function reset() {
     stop()
+    conversationIdRef.current = null
+    window.history.replaceState(null, '', '/chat')
     setMessages([])
     setInput('')
     setPendingAttachments([])
     setAttachmentError('')
     setFailed('')
+  }
+
+  function removeConversation(id: string) {
+    setConversations((current) => current.filter((item) => item.id !== id))
+    fetch(`/api/conversations/${id}`, { method: 'DELETE' }).catch(() => {})
+    if (conversationIdRef.current === id) reset()
   }
 
   return (
@@ -204,13 +257,16 @@ export function Chat({
         used={used}
         messageLimit={messageLimit}
         accessLabel={accessLabel}
+        conversations={conversations}
+        activeId={conversationIdRef.current}
+        onDelete={removeConversation}
       />
 
       <div className="scroll-soft min-h-0 flex-1 overflow-y-auto pb-6">
         {empty ? (
           <div className="flex min-h-full flex-col items-center justify-center text-center">
             <div className="rise flex flex-col items-center">
-              <h1 className="font-display text-6xl leading-[0.95] text-balance sm:text-8xl">
+              <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
                 {hello}
                 <br />
                 <em className="text-sun">O que vamos pensar?</em>
@@ -225,7 +281,7 @@ export function Chat({
                   <button
                     type="button"
                     onClick={() => submit(s)}
-                    className="chat-suggestion w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:bg-[#0b2638] hover:text-white"
+                    className="chat-suggestion w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:border-white/30 hover:bg-[#0b2638]/80"
                   >
                     {s}
                   </button>
@@ -293,7 +349,7 @@ export function Chat({
 
       <div className="pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]">
         <p className="mb-3 text-center text-[13px] leading-relaxed text-foreground/85">
-          Mensagens e anexos são enviados ao OpenRouter para processamento. O Caprion não salva o histórico da conversa; evite compartilhar informações sensíveis.
+          Suas conversas ficam salvas na sua conta. Mensagens e anexos são processados pelo OpenRouter; evite compartilhar informações sensíveis.
         </p>
         {limitReached && (
           <p

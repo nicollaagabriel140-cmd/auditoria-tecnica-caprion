@@ -1,17 +1,44 @@
 import type { Metadata } from 'next'
-import { and, eq, gt, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, or } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import { Chat } from '@/components/caprion/chat'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { userEntitlements } from '@/lib/db/schema'
+import { chatConversations, userEntitlements } from '@/lib/db/schema'
+import type { ChatMessage } from '@/lib/chat-handler'
 import { FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
 export const metadata: Metadata = { title: 'Conversa — Caprion' }
 
-export default async function ChatPage() {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export default async function ChatPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ c?: string }>
+}) {
+  const { c } = await searchParams
   const { data: session } = await auth.getSession()
   if (!session?.user) redirect('/login?next=%2Fchat')
+
+  const conversations = await db
+    .select({
+      id: chatConversations.id,
+      title: chatConversations.title,
+      updatedAt: chatConversations.updatedAt,
+    })
+    .from(chatConversations)
+    .where(eq(chatConversations.userId, session.user.id))
+    .orderBy(desc(chatConversations.updatedAt))
+    .limit(40)
+
+  const [active] = c && UUID.test(c)
+    ? await db
+        .select({ id: chatConversations.id, messages: chatConversations.messages })
+        .from(chatConversations)
+        .where(and(eq(chatConversations.id, c), eq(chatConversations.userId, session.user.id)))
+        .limit(1)
+    : []
 
   const [entitlement] = await db
     .select({ plan: userEntitlements.plan })
@@ -34,7 +61,18 @@ export default async function ChatPage() {
 
   return (
     <main>
-      <Chat messageLimit={messageLimit} accessLabel={accessLabel} />
+      <Chat
+        key={active?.id ?? 'new'}
+        messageLimit={messageLimit}
+        accessLabel={accessLabel}
+        initialConversationId={active?.id}
+        initialMessages={(active?.messages as ChatMessage[] | undefined) ?? []}
+        initialConversations={conversations.map((item) => ({
+          id: item.id,
+          title: item.title,
+          updatedAt: item.updatedAt.toISOString(),
+        }))}
+      />
     </main>
   )
 }
