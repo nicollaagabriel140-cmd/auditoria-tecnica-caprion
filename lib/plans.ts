@@ -1,5 +1,5 @@
 export const FREE_MESSAGE_LIMIT = 12
-export const PRO_MESSAGE_LIMIT = 24
+export const PRO_MESSAGE_LIMIT = 80
 
 export const PRO_PLAN = {
   id: 'pro',

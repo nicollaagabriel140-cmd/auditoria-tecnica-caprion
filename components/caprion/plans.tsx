@@ -56,7 +56,7 @@ const plans: Plan[] = [
     tagline: 'Um pagamento. Acesso sem prazo de expiração.',
     priceCents: LIFETIME_PLAN.amountCents,
     cadence: 'pagamento único',
-    features: [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso permanente à experiência Pro', 'Liberação após confirmação do Pix, sem renovação'],
+    features: ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Liberação após confirmação do Pix, sem renovação'],
     featured: true,
   },
 ]

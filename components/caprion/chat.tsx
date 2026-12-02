@@ -55,7 +55,7 @@ export function Chat({
   initialConversations = [],
   initialUsed = 0,
 }: {
-  messageLimit?: number
+  messageLimit?: number | null
   accessLabel?: string
   initialUsed?: number
   initialConversationId?: string
@@ -80,7 +80,7 @@ export function Chat({
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   const empty = messages.length === 0
-  const limitReached = used >= messageLimit
+  const limitReached = messageLimit !== null && used >= messageLimit
 
   useEffect(() => setHello(greeting()), [])
   useEffect(() => {

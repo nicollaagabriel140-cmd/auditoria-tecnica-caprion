@@ -8,7 +8,7 @@ import { auth } from '@/lib/auth'
 
 export const metadata: Metadata = {
   title: 'Planos — Caprion',
-  description: 'Compare o plano grátis, o Caprion Pro por 30 dias e o acesso vitalício de R$ 900,00, pago uma única vez via Pix.',
+  description: 'Compare o plano grátis com 12 mensagens permanentes, o Caprion Pro com 80 mensagens por dia e o acesso vitalício ilimitado, pago uma única vez via Pix.',
 }
 export const dynamic = 'force-dynamic'
 

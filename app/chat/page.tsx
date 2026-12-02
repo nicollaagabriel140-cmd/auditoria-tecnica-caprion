@@ -51,17 +51,20 @@ export default async function ChatPage({
     )
     .limit(1)
 
-  const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === LIFETIME_PLAN.id
-  const messageLimit = hasProAccess ? PRO_MESSAGE_LIMIT : FREE_MESSAGE_LIMIT
+  const hasLifetimeAccess = entitlement?.plan === LIFETIME_PLAN.id
+  const hasProAccess = entitlement?.plan === PRO_PLAN.id || hasLifetimeAccess
+  const messageLimit = hasLifetimeAccess ? null : hasProAccess ? PRO_MESSAGE_LIMIT : FREE_MESSAGE_LIMIT
   const [usage] = await db
     .select({ freeMessages: chatUsage.freeMessages, proMessages: chatUsage.proMessages, proDate: chatUsage.proDate })
     .from(chatUsage)
     .where(eq(chatUsage.userId, session.user.id))
     .limit(1)
   const today = new Date().toISOString().slice(0, 10)
-  const initialUsed = hasProAccess
-    ? usage?.proDate === today ? usage.proMessages : 0
-    : usage?.freeMessages ?? 0
+  const initialUsed = hasLifetimeAccess
+    ? 0
+    : hasProAccess
+      ? usage?.proDate === today ? usage.proMessages : 0
+      : usage?.freeMessages ?? 0
   const accessLabel = entitlement?.plan === LIFETIME_PLAN.id
     ? 'Acesso vitalício ativo'
     : hasProAccess

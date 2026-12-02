@@ -15,7 +15,7 @@ type ChatSidebarProps = {
   onClose: () => void
   onNewChat: () => void
   used: number
-  messageLimit: number
+  messageLimit: number | null
   accessLabel: string
 }
 
@@ -31,8 +31,8 @@ export function ChatSidebar({
   onDelete,
 }: ChatSidebarProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const remaining = Math.max(messageLimit - used, 0)
-  const progress = Math.min(used / messageLimit, 1) * 100
+  const remaining = messageLimit === null ? null : Math.max(messageLimit - used, 0)
+  const progress = messageLimit === null ? 0 : Math.min(used / messageLimit, 1) * 100
 
   useEffect(() => {
     if (!open) return
@@ -105,28 +105,41 @@ export function ChatSidebar({
           <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
             Mensagens da conta
           </p>
-          <p className="mt-3 font-display text-4xl leading-none">
-            {used}
-            <span className="text-muted-foreground"> / {messageLimit}</span>
-          </p>
-          <div
-            role="progressbar"
-            aria-label="Mensagens usadas"
-            aria-valuemin={0}
-            aria-valuemax={messageLimit}
-            aria-valuenow={Math.min(used, messageLimit)}
-            className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"
-          >
-            <div
-              className="h-full rounded-full bg-sun transition-[width] duration-500"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {remaining === 0
-              ? 'Limite atual atingido.'
-              : `Restam ${remaining} ${remaining === 1 ? 'mensagem' : 'mensagens'} no limite atual.`}
-          </p>
+          {messageLimit === null ? (
+            <>
+              <p className="mt-3 font-display text-4xl leading-none" aria-label="Mensagens ilimitadas">
+                ∞ <span className="text-base text-muted-foreground">ilimitadas</span>
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Seu acesso vitalício não tem limite diário de mensagens.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 font-display text-4xl leading-none">
+                {used}
+                <span className="text-muted-foreground"> / {messageLimit}</span>
+              </p>
+              <div
+                role="progressbar"
+                aria-label="Mensagens usadas"
+                aria-valuemin={0}
+                aria-valuemax={messageLimit}
+                aria-valuenow={Math.min(used, messageLimit)}
+                className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"
+              >
+                <div
+                  className="h-full rounded-full bg-sun transition-[width] duration-500"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {remaining === 0
+                  ? 'Limite atual atingido.'
+                  : `Restam ${remaining} ${remaining === 1 ? 'mensagem' : 'mensagens'} no limite atual.`}
+              </p>
+            </>
+          )}
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
             O contador acompanha sua conta e não reinicia ao criar outra conversa.
           </p>

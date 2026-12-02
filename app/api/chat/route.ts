@@ -296,7 +296,8 @@ export async function POST(request: NextRequest) {
         ),
       )
       .limit(1)
-    const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === LIFETIME_PLAN.id
+    const hasLifetimeAccess = entitlement?.plan === LIFETIME_PLAN.id
+    const hasProAccess = entitlement?.plan === PRO_PLAN.id || hasLifetimeAccess
     const rawAttachments = latest.attachments ?? []
     if (!Array.isArray(rawAttachments) || rawAttachments.length > MAX_ATTACHMENTS) {
       return errorResponse('Anexe até quatro arquivos por mensagem.', 400)
@@ -350,7 +351,9 @@ export async function POST(request: NextRequest) {
     }
 
     const today = new Date().toISOString().slice(0, 10)
-    const reservation = await reserveMessage(session.user.id, hasProAccess, today)
+    const reservation = hasLifetimeAccess
+      ? { count: 0, isPro: false }
+      : await reserveMessage(session.user.id, hasProAccess, today)
     if (!reservation) {
       return errorResponse(
         hasProAccess
@@ -359,7 +362,9 @@ export async function POST(request: NextRequest) {
         403,
       )
     }
-    usageReservation = { userId: session.user.id, isPro: hasProAccess, today }
+    if (!hasLifetimeAccess) {
+      usageReservation = { userId: session.user.id, isPro: hasProAccess, today }
+    }
 
     const openrouter = createOpenRouter({ apiKey: openRouterApiKey })
     const streamAbortController = new AbortController()
