@@ -104,7 +104,6 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
   useEffect(() => {
     if (data?.checkout) {
       previousCheckoutId.current = data.checkout.id
-      router.replace('/pagamento')
       return
     }
     if (!data || !previousCheckoutId.current) return
@@ -263,6 +262,14 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                                 ? 'Fazer upgrade para vitalício'
                                 : isLifetime ? 'Adquirir acesso vitalício' : 'Assinar Pro via Pix'}
                 </button>
+              )}
+              {matchingCheckout && (
+                <Link
+                  href="/pagamento"
+                  className="mt-3 rounded-full bg-sun px-4 py-3.5 text-center text-sm font-semibold text-[#0a1c2b] transition-colors hover:bg-[#f7efe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
+                >
+                  Continuar pagamento Pix
+                </Link>
               )}
 
               {requestError?.planId === plan.id && (
