@@ -28,23 +28,23 @@ export default async function PlanosPage() {
         </Link>
       </header>
 
-      <section className="rise mx-auto max-w-2xl py-14 text-center sm:py-20">
+      <section className="plans-intro rise relative isolate mx-auto max-w-2xl py-14 text-center sm:py-20">
         <p className="mb-5 text-xs tracking-[0.28em] text-sun uppercase">
           Planos
         </p>
         <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
           Escolha o plano <em className="text-sun">ideal para você.</em>
         </h1>
-        <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted-foreground">
-          Comece com o acesso grátis, escolha 30 dias de Pro ou faça um pagamento único pelo acesso vitalício. A SmokePay confirma o Pix antes de liberar o plano na sua conta.
+        <p className="plans-intro-copy mx-auto mt-6 max-w-lg text-base leading-relaxed text-foreground">
+          Comece com o acesso grátis, escolha 30 dias de Pro ou faça um pagamento único pelo acesso vitalício. O acesso é liberado assim que o pagamento do Pix é confirmado.
         </p>
       </section>
 
       <Plans isAuthenticated={Boolean(session?.user)} />
       <TransparencyDisclosure />
 
-      <p className="mt-14 pb-6 text-center text-xs text-muted-foreground/70">
-        Valores em reais. O acesso é liberado após a confirmação do Pix.
+      <p className="mt-14 pb-6 text-center text-sm leading-relaxed text-foreground/85">
+        Valores em reais. O acesso Pro ou Vitalício é liberado após a confirmação do Pix.
       </p>
     </main>
   )

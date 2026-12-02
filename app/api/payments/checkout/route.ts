@@ -34,10 +34,10 @@ type CheckoutState = {
   } | null
 }
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return NextResponse.json(body, {
     status,
-    headers: { 'Cache-Control': 'no-store, max-age=0' },
+    headers: { 'Cache-Control': 'no-store, max-age=0', ...headers },
   })
 }
 
@@ -57,12 +57,43 @@ function sanitizeProviderBody(value: unknown, fieldName = ''): unknown {
     )
   }
   if (typeof value === 'string') {
-    if (SENSITIVE_PROVIDER_FIELD.test(fieldName)) return '[redigido]'
+    if (SENSITIVE_PROVIDER_FIELD.test(fieldName)) {
+      const pixMaterial = /(pix|qr|copy.?paste|payload|brcode|emv)/i.test(fieldName)
+      return pixMaterial
+        ? {
+            redacted: true,
+            length: value.length,
+            emvPrefix: /^(000201|BR\.GOV\.BCB\.PIX)/i.test(value.trim()),
+            imageDataUrl: /^data:image\//i.test(value.trim()),
+          }
+        : '[redigido]'
+    }
     return value
       .slice(0, 3_000)
       .replace(/(x-api-key|api[_ -]?key|authorization|secret|token|password)(\s*[:=]\s*)[^,\s"']+/gi, '$1$2[redigido]')
   }
   return SENSITIVE_PROVIDER_FIELD.test(fieldName) ? '[redigido]' : value
+}
+
+function readRetryAfterSeconds(value: string | null) {
+  if (!value) return null
+  const seconds = Number(value)
+  if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds)
+  const date = Date.parse(value)
+  return Number.isFinite(date) ? Math.max(1, Math.ceil((date - Date.now()) / 1_000)) : null
+}
+
+function errorDetails(error: unknown) {
+  const details = error && typeof error === 'object'
+    ? error as { name?: unknown; status?: unknown; statusCode?: unknown; code?: unknown }
+    : {}
+  return {
+    name: typeof details.name === 'string' ? details.name : 'UnknownError',
+    statusCode: typeof details.statusCode === 'number'
+      ? details.statusCode
+      : typeof details.status === 'number' ? details.status : undefined,
+    code: typeof details.code === 'string' ? details.code : undefined,
+  }
 }
 
 function hasSameOrigin(request: NextRequest) {
@@ -147,16 +178,42 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const requestId = request.headers.get('x-vercel-id')?.split(',')[0].trim() || randomUUID()
+
   if (!hasSameOrigin(request)) {
-    return json({ error: 'Origem da solicitação não autorizada.' }, 403)
+    return json({ error: 'Origem da solicitação não autorizada.' }, 403, { 'X-Request-ID': requestId })
+  }
+
+  let user: Awaited<ReturnType<typeof getSessionUser>>
+  try {
+    user = await getSessionUser()
+  } catch (error) {
+    console.error('[SmokePay] Não foi possível validar a sessão', {
+      requestId,
+      ...errorDetails(error),
+    })
+    return json({ error: 'Não foi possível validar sua sessão agora.' }, 503, { 'X-Request-ID': requestId })
+  }
+  if (!user) {
+    return json({ error: 'Sua sessão expirou. Entre novamente para escolher um plano.' }, 401, { 'X-Request-ID': requestId })
   }
 
   if (process.env.VERCEL_ENV !== 'production') {
-    return json({ error: 'A criação de cobranças Pix está habilitada apenas em produção.' }, 403)
+    return json(
+      { error: 'A criação de cobranças Pix está habilitada apenas em produção.' },
+      403,
+      { 'X-Request-ID': requestId },
+    )
   }
 
   const apiKey = process.env.SMOKEPAY_API_KEY
-  if (!apiKey) return json({ error: 'O pagamento Pix está temporariamente indisponível.' }, 503)
+  if (!apiKey) {
+    return json(
+      { error: 'O pagamento Pix está temporariamente indisponível.', code: 'PAYMENT_UNAVAILABLE' },
+      503,
+      { 'X-Request-ID': requestId },
+    )
+  }
 
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
     return json({ error: 'Formato de solicitação inválido.' }, 415)
@@ -189,9 +246,6 @@ export async function POST(request: NextRequest) {
   ) {
     return json({ error: 'Plano ou chave de pagamento inválidos.' }, 400)
   }
-
-  const user = await getSessionUser()
-  if (!user) return json({ error: 'Entre na sua conta para escolher um plano.' }, 401)
 
   try {
     const now = new Date()
@@ -281,28 +335,28 @@ export async function POST(request: NextRequest) {
 
     const clientIp = getClientIp(request)
     const rateLimit = await enforceRateLimits([
-      { key: `payment:user:${user.id}`, limit: 6, windowSeconds: 15 * 60 },
+      { key: `payment:user:${user.id}`, limit: 12, windowSeconds: 15 * 60 },
       ...(clientIp
-        ? [{ key: `payment:ip:${clientIp}`, limit: 18, windowSeconds: 15 * 60 }]
+        ? [{ key: `payment:ip:${clientIp}`, limit: 60, windowSeconds: 15 * 60 }]
         : []),
     ])
     if (!rateLimit.allowed) {
-      return NextResponse.json(
+      return json(
         {
-          error: 'Você atingiu o limite de tentativas de pagamento. Tente novamente em alguns minutos.',
+          error: 'Você atingiu o limite temporário de tentativas Pix. Aguarde antes de tentar novamente.',
+          code: 'RATE_LIMIT',
           retryAfterSeconds: rateLimit.retryAfterSeconds,
         },
+        429,
         {
-          status: 429,
-          headers: {
-            'Cache-Control': 'no-store, max-age=0',
-            'Retry-After': String(rateLimit.retryAfterSeconds),
-          },
+          'Retry-After': String(rateLimit.retryAfterSeconds),
+          'X-Request-ID': requestId,
         },
       )
     }
 
     const fallbackExpiry = new Date(Date.now() + 60 * 60 * 1000)
+    const providerStartedAt = Date.now()
     const providerResponse = await fetch(SMOKEPAY_ENDPOINT, {
       method: 'POST',
       headers: {
@@ -329,27 +383,92 @@ export async function POST(request: NextRequest) {
       providerPayload = null
     }
 
-    console.info('[SmokePay] Resposta da criação Pix', {
+    const providerLog = {
+      requestId,
+      userId: user.id,
+      plan: selectedPlan.id,
+      amountCents: selectedPlan.amountCents,
+      externalId,
       status: providerResponse.status,
-      endpoint: SMOKEPAY_ENDPOINT,
-      mode: 'production',
-      body: sanitizeProviderBody(providerPayload ?? providerBody),
-    })
-
-    if (!providerResponse.ok) {
-      return json({ error: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.' }, 502)
+      endpoint: providerResponse.url,
+      mode: process.env.VERCEL_ENV ?? 'local',
+      durationMs: Date.now() - providerStartedAt,
+      responseHeaders: {
+        contentType: providerResponse.headers.get('content-type'),
+        requestId: providerResponse.headers.get('x-request-id') ?? providerResponse.headers.get('request-id'),
+        retryAfter: providerResponse.headers.get('retry-after'),
+      },
+      body: providerPayload === null
+        ? { nonJson: true, length: providerBody.length }
+        : sanitizeProviderBody(providerPayload),
+    }
+    const providerAccepted = providerResponse.ok && asRecord(providerPayload)?.success !== false
+    if (providerAccepted) {
+      console.info('[SmokePay] Resposta da criação Pix', providerLog)
+    } else {
+      console.error('[SmokePay] Provedor recusou a criação Pix', providerLog)
+      const providerRetryAfter = readRetryAfterSeconds(providerResponse.headers.get('retry-after'))
+      const status = providerResponse.status
+      if (status === 401 || status === 403) {
+        return json(
+          {
+            error: 'O pagamento está temporariamente indisponível. Nossa equipe foi notificada.',
+            code: 'PROVIDER_AUTH',
+          },
+          502,
+          { 'X-Request-ID': requestId },
+        )
+      }
+      if (status === 429) {
+        return json(
+          {
+            error: 'O serviço Pix está ocupado. Aguarde antes de tentar novamente.',
+            code: 'PROVIDER_RATE_LIMIT',
+            retryAfterSeconds: providerRetryAfter ?? 60,
+          },
+          429,
+          {
+            'Retry-After': String(providerRetryAfter ?? 60),
+            'X-Request-ID': requestId,
+          },
+        )
+      }
+      if (status === 408 || status >= 500 || status === 0) {
+        return json(
+          {
+            error: 'O serviço de Pix está temporariamente indisponível. Tente novamente em alguns minutos.',
+            code: 'PROVIDER_UNAVAILABLE',
+          },
+          503,
+          { 'X-Request-ID': requestId },
+        )
+      }
+      return json(
+        {
+          error: 'Não foi possível preparar esse Pix. Tente novamente em instantes.',
+          code: 'PROVIDER_REJECTED',
+        },
+        502,
+        { 'X-Request-ID': requestId },
+      )
     }
 
     let charge
     try {
       charge = readSmokePayPixCharge(providerPayload, fallbackExpiry)
-    } catch {
-      console.error('[SmokePay] Resposta sem código Pix utilizável', {
-        status: providerResponse.status,
-        endpoint: SMOKEPAY_ENDPOINT,
-        mode: 'production',
+    } catch (error) {
+      console.error('[SmokePay] Resposta de Pix sem dados utilizáveis', {
+        ...providerLog,
+        ...errorDetails(error),
       })
-      return json({ error: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.' }, 502)
+      return json(
+        {
+          error: 'Não foi possível validar os dados desse Pix. Aguarde alguns instantes e tente novamente.',
+          code: 'PIX_RESPONSE_INVALID',
+        },
+        502,
+        { 'X-Request-ID': requestId },
+      )
     }
 
     await db
@@ -363,11 +482,24 @@ export async function POST(request: NextRequest) {
       })
       .where(and(eq(paymentOrders.id, order.id), eq(paymentOrders.status, 'pending')))
 
-    return json(await getCheckoutState(user.id))
+    return json(await getCheckoutState(user.id), 200, { 'X-Request-ID': requestId })
   } catch (error) {
+    const details = errorDetails(error)
     console.error('[SmokePay] Erro interno ao iniciar Pix', {
-      name: error instanceof Error ? error.name : 'UnknownError',
+      requestId,
+      userId: user.id,
+      ...details,
     })
-    return json({ error: 'Não foi possível gerar o Pix. Tente novamente em instantes.' }, 502)
+    const timedOut = details.name === 'TimeoutError' || details.code === 'UND_ERR_CONNECT_TIMEOUT'
+    return json(
+      {
+        error: timedOut
+          ? 'O serviço de Pix demorou a responder. Tente novamente; uma cobrança pendente será reutilizada quando disponível.'
+          : 'Não foi possível gerar o Pix agora. Tente novamente em instantes.',
+        code: timedOut ? 'PROVIDER_TIMEOUT' : 'PAYMENT_INTERNAL_ERROR',
+      },
+      timedOut ? 503 : 502,
+      { 'X-Request-ID': requestId },
+    )
   }
 }

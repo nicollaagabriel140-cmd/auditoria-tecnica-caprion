@@ -86,20 +86,27 @@ export async function POST(request: NextRequest) {
   const payload = asRecord(body)
   if (!payload) return json({ error: 'Evento inválido.' }, 400)
 
-  const event = typeof payload.event === 'string'
+  const event = (typeof payload.event === 'string'
     ? payload.event
     : typeof payload.type === 'string'
       ? payload.type
-      : ''
+      : '').trim().toLowerCase()
 
-  if (event !== 'payment.confirmed') return json({ received: true, ignored: true })
+  if (!['payment.paid', 'payment.confirmed'].includes(event)) {
+    return json({ received: true, ignored: true })
+  }
 
   const data = asRecord(payload.data) ?? payload
-  const externalId = typeof data.external_id === 'string'
-    ? data.external_id.trim()
-    : typeof data.externalId === 'string'
-      ? data.externalId.trim()
-      : null
+  const payment = asRecord(data.transaction) ?? asRecord(data.payment) ?? data
+  const externalId = typeof payment.external_id === 'string'
+    ? payment.external_id.trim()
+    : typeof payment.externalId === 'string'
+      ? payment.externalId.trim()
+      : typeof data.external_id === 'string'
+        ? data.external_id.trim()
+        : typeof data.externalId === 'string'
+          ? data.externalId.trim()
+          : null
 
   if (!externalId || externalId.length > 200) {
     return json({ error: 'Identificador externo ausente ou inválido.' }, 400)
@@ -114,16 +121,28 @@ export async function POST(request: NextRequest) {
 
     if (!order) return json({ received: true, ignored: true })
 
-    const paidAmountCents = amountToCents(data)
+    const paidAmountCents = amountToCents(payment) ?? amountToCents(data)
     if (paidAmountCents === null || paidAmountCents !== order.amountCents) {
       console.error('[SmokePay] Valor do webhook ausente ou incompatível com o pedido', {
         orderId: order.id,
+        userId: order.userId,
+        plan: order.plan,
+        event,
       })
       return json({ error: 'Valor do pagamento não corresponde ao pedido.' }, 400)
     }
 
     const now = new Date()
-    const providerPaymentId = [data.id, data.payment_id, data.paymentId, data.transaction_id]
+    const providerPaymentId = [
+      payment.id,
+      payment.payment_id,
+      payment.paymentId,
+      payment.transaction_id,
+      payment.transactionId,
+      payment.txid,
+      data.id,
+      data.txid,
+    ]
       .find((value): value is string => typeof value === 'string' && value.length > 0)
     const eventIdValue = [
       request.headers.get('x-webhook-id'),
