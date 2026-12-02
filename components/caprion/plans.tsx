@@ -176,7 +176,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
 
               <div className="mt-7 flex min-h-14 items-baseline gap-1.5">
                 {plan.priceCents === 0 ? (
-                  <span className="font-display text-5xl leading-none">Grátis</span>
+                  <span className="font-display text-5xl leading-none">R$ 0,00</span>
                 ) : (
                   <>
                     <span className="text-base text-muted-foreground">R$</span>
