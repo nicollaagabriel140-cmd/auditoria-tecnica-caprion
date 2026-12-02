@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Check, Infinity as InfinityIcon, Sparkles } from 'lucide-react'
+import { Check, Infinity as InfinityIcon } from 'lucide-react'
 import { PixPaymentPanel } from '@/components/caprion/pix-payment-panel'
 import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
@@ -166,7 +166,6 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   <p className="mt-1.5 text-sm text-muted-foreground">{plan.tagline}</p>
                 </div>
                 {isLifetime && <InfinityIcon className="mt-1 size-5 shrink-0 text-sun" aria-label="Sem expiração" />}
-                {plan.id === 'pro' && <Sparkles className="mt-1 size-5 shrink-0 text-sea" aria-hidden="true" />}
               </div>
 
               <div className="mt-7 flex min-h-14 items-baseline gap-1.5">
@@ -196,7 +195,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </Link>
               ) : !isAuthenticated ? (
                 <Link href="/login?next=%2Fplanos" className={`mt-7 rounded-full py-3.5 text-center text-sm font-medium transition-colors ${plan.featured ? 'bg-[#f7efe4] text-[#0a1c2b] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}>
-                  Entrar para escolher
+                  Entrar ou criar conta
                 </Link>
               ) : (
                 <button

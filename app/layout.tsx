@@ -14,18 +14,18 @@ const display = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://caprion.site'),
-  title: 'Caprion — IA para pensar com mais liberdade',
+  title: 'Caprion — Conversas com contexto',
   description:
-    'Converse com o Caprion: um assistente de IA em português para perguntas difíceis, ideias em construção e respostas diretas. Planos transparentes via Pix.',
+    'Um espaço em português para explorar perguntas, desenvolver ideias e organizar decisões. Planos transparentes e pagamentos via Pix.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     url: 'https://caprion.site',
     siteName: 'Caprion',
     locale: 'pt_BR',
-    title: 'Caprion — IA para pensar com mais liberdade',
+    title: 'Caprion — Conversas com contexto',
     description:
-      'Um assistente de IA em português para perguntas difíceis, ideias em construção e respostas diretas. Conheça os planos, o modelo e as proteções do serviço.',
+      'Um espaço em português para explorar perguntas, desenvolver ideias e organizar decisões. Conheça os planos, o modelo e as proteções do serviço.'
   },
   icons: { icon: '/icon.png', apple: '/apple-icon.png' },
 }

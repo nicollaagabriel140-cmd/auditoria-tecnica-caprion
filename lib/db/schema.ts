@@ -11,6 +11,8 @@ export const paymentOrders = pgTable(
     status: text('status').notNull().default('pending'),
     externalId: text('externalId').notNull(),
     providerPaymentId: text('providerPaymentId'),
+    providerEventId: text('providerEventId'),
+    currency: text('currency').notNull().default('BRL'),
     pixCode: text('pixCode'),
     qrCodeUrl: text('qrCodeUrl'),
     expiresAt: timestamp('expiresAt').notNull(),
@@ -26,6 +28,18 @@ export const paymentOrders = pgTable(
       table.createdAt,
     ),
   ],
+)
+
+export const authRateLimitBuckets = pgTable(
+  'auth_rate_limit_buckets',
+  {
+    bucketKey: text('bucket_key').primaryKey(),
+    attempts: integer('attempts').notNull(),
+    windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull(),
+    blockedUntil: timestamp('blocked_until', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('auth_rate_limit_buckets_updated_idx').on(table.updatedAt)],
 )
 
 export const userEntitlements = pgTable(

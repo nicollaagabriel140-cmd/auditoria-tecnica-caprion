@@ -21,7 +21,7 @@ export function Principles() {
     <section id="o-que-faz" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-10 sm:py-24">
       <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div>
-          <p className="mb-5 text-xs tracking-[0.28em] text-sun uppercase">Feito para pensar junto</p>
+          <p className="mb-5 text-xs tracking-[0.28em] text-sun uppercase">O que importa</p>
           <h2 className="font-display text-5xl leading-[1] text-balance sm:text-6xl">
             Ideias abertas. <em className="text-sun">Mais perspectiva.</em>
           </h2>

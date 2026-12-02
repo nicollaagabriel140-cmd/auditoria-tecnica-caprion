@@ -7,16 +7,28 @@ import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 
 type Mode = 'entrar' | 'criar'
+type Step = 'access' | 'verify'
 
-export function LoginForm({ redirectTo = '/planos' }: { redirectTo?: string }) {
+export function LoginForm({
+  redirectTo = '/planos',
+  initialMode = 'entrar',
+}: {
+  redirectTo?: string
+  initialMode?: Mode
+}) {
   const router = useRouter()
-  const [mode, setMode] = useState<Mode>('entrar')
+  const [mode, setMode] = useState<Mode>(initialMode)
+  const [step, setStep] = useState<Step>('access')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isResending, setIsResending] = useState(false)
+  const [verificationEmail, setVerificationEmail] = useState('')
+  const [verificationCode, setVerificationCode] = useState('')
   const nameId = useId()
   const emailId = useId()
   const passId = useId()
+  const verificationCodeId = useId()
   const isSignup = mode === 'criar'
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -39,6 +51,14 @@ export function LoginForm({ redirectTo = '/planos' }: { redirectTo?: string }) {
         return
       }
 
+      if (isSignup && result.data?.user && !result.data.user.emailVerified) {
+        setVerificationEmail(email)
+        setVerificationCode('')
+        setStep('verify')
+        setNotice('Enviamos um código para confirmar seu e-mail.')
+        return
+      }
+
       router.push(redirectTo)
       router.refresh()
     } catch {
@@ -48,12 +68,70 @@ export function LoginForm({ redirectTo = '/planos' }: { redirectTo?: string }) {
     }
   }
 
+  async function handleVerify(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setNotice(null)
+    setIsSubmitting(true)
+
+    try {
+      const result = await authClient.emailOtp.verifyEmail({
+        email: verificationEmail,
+        otp: verificationCode.trim(),
+      })
+
+      if (result.error) {
+        setNotice('Não foi possível confirmar o e-mail. Confira o código e tente novamente.')
+        return
+      }
+
+      const session = await authClient.getSession()
+      if (session.data?.session) {
+        router.push(redirectTo)
+        router.refresh()
+        return
+      }
+
+      setMode('entrar')
+      setStep('access')
+      setNotice('E-mail confirmado. Entre na sua conta para continuar.')
+    } catch {
+      setNotice('Não foi possível confirmar o e-mail agora. Tente novamente em instantes.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleResendVerification() {
+    setNotice(null)
+    setIsResending(true)
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: verificationEmail,
+        callbackURL: new URL(redirectTo, window.location.origin).toString(),
+      })
+
+      if (result.error) {
+        setNotice('Não foi possível reenviar o código agora. Tente novamente em instantes.')
+        return
+      }
+
+      setNotice('Se o endereço puder receber uma confirmação, um novo código foi enviado.')
+    } catch {
+      setNotice('Não foi possível reenviar o código agora. Tente novamente em instantes.')
+    } finally {
+      setIsResending(false)
+    }
+  }
+
   return (
     <div className="glass rise w-full max-w-[26rem] rounded-[2rem] p-7 sm:p-9">
-      <div
-        role="group"
-        aria-label="Tipo de acesso"
-        className="mb-8 grid grid-cols-2 rounded-full bg-black/20 p-1"
+      {step === 'access' ? (
+        <>
+          <div
+            role="group"
+            aria-label="Tipo de acesso"
+            className="mb-8 grid grid-cols-2 rounded-full bg-black/20 p-1"
       >
         {(['criar', 'entrar'] as const).map((item) => (
           <button
@@ -107,6 +185,7 @@ export function LoginForm({ redirectTo = '/planos' }: { redirectTo?: string }) {
             autoComplete="email"
             required
             placeholder="voce@exemplo.com"
+            defaultValue={verificationEmail}
             className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
           />
         </Field>
@@ -151,15 +230,80 @@ export function LoginForm({ redirectTo = '/planos' }: { redirectTo?: string }) {
         </p>
       )}
 
-      {!isSignup && (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Esqueceu a senha?{' '}
-          <button
-            type="button"
-            className="text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-          >
-            Recuperar acesso
-          </button>
+          {!isSignup && (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Esqueceu a senha?{' '}
+              <button
+                type="button"
+                className="text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
+              >
+                Recuperar acesso
+              </button>
+            </p>
+          )}
+        </>
+      ) : (
+        <section aria-labelledby="verification-title">
+          <h1 id="verification-title" className="font-display text-4xl leading-[1.05] text-balance">
+            Confirme seu <em className="text-sun">e-mail.</em>
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Digite o código enviado para {verificationEmail}.
+          </p>
+          <form onSubmit={handleVerify} className="mt-8 flex flex-col gap-4">
+            <Field id={verificationCodeId} label="Código de confirmação">
+              <input
+                id={verificationCodeId}
+                name="verificationCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                minLength={6}
+                maxLength={8}
+                value={verificationCode}
+                onChange={(event) => setVerificationCode(event.target.value)}
+                placeholder="Digite o código"
+                className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
+              />
+            </Field>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#0a1c2b] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
+            >
+              {isSubmitting ? 'Aguarde…' : 'Confirmar e-mail'}
+              <span className="grid size-10 place-items-center rounded-full bg-[#0a1c2b] text-[#f7efe4]">
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </span>
+            </button>
+          </form>
+          <div className="mt-5 flex items-center justify-between gap-4 text-sm">
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={isResending}
+              className="text-muted-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60"
+            >
+              {isResending ? 'Reenviando…' : 'Reenviar código'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep('access')
+                setNotice(null)
+              }}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Voltar
+            </button>
+          </div>
+        </section>
+      )}
+      {notice && (
+        <p role="alert" className="mt-4 text-sm leading-relaxed text-sun">
+          {notice}
         </p>
       )}
     </div>
