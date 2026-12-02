@@ -7,7 +7,7 @@ import { authClient } from '@/lib/auth-client'
 import { cn } from '@/lib/utils'
 
 type Mode = 'entrar' | 'criar'
-type Step = 'access' | 'verify'
+type Step = 'access' | 'verify' | 'recover'
 
 export function LoginForm({
   redirectTo = '/planos',
@@ -23,6 +23,7 @@ export function LoginForm({
   const [notice, setNotice] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
+  const [email, setEmail] = useState('')
   const [verificationEmail, setVerificationEmail] = useState('')
   const [verificationCode, setVerificationCode] = useState('')
   const nameId = useId()
@@ -40,6 +41,7 @@ export function LoginForm({
     const email = String(formData.get('email') ?? '').trim()
     const password = String(formData.get('password') ?? '')
     const name = String(formData.get('name') ?? '').trim()
+    setEmail(email)
 
     try {
       const result = isSignup
@@ -47,7 +49,14 @@ export function LoginForm({
         : await authClient.signIn.email({ email, password })
 
       if (result.error) {
-        setNotice('Não foi possível concluir o acesso. Confira os dados e tente novamente.')
+        const status = result.error.status
+        setNotice(
+          isSignup
+            ? 'Não foi possível criar a conta. Confira o e-mail e use uma senha com pelo menos 8 caracteres.'
+            : status === 403
+              ? 'Confirme seu e-mail antes de entrar na conta.'
+              : 'E-mail ou senha inválidos. Confira os dados e tente novamente.',
+        )
         return
       }
 
@@ -63,6 +72,32 @@ export function LoginForm({
       router.refresh()
     } catch {
       setNotice('Não foi possível concluir o acesso agora. Tente novamente em instantes.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handlePasswordResetRequest(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setNotice(null)
+    setIsSubmitting(true)
+
+    try {
+      const resetUrl = new URL('/reset-password', window.location.origin)
+      resetUrl.searchParams.set('next', redirectTo)
+      const result = await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: resetUrl.toString(),
+      })
+
+      if (result.error) {
+        setNotice('Não foi possível enviar as instruções agora. Tente novamente em instantes.')
+        return
+      }
+
+      setNotice('Se houver uma conta com esse e-mail, enviaremos instruções para redefinir sua senha.')
+    } catch {
+      setNotice('Não foi possível enviar as instruções agora. Tente novamente em instantes.')
     } finally {
       setIsSubmitting(false)
     }
@@ -185,7 +220,8 @@ export function LoginForm({
             autoComplete="email"
             required
             placeholder="voce@exemplo.com"
-            defaultValue={verificationEmail}
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
             className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
           />
         </Field>
@@ -224,17 +260,16 @@ export function LoginForm({
           </span>
         </button>
       </form>
-      {notice && (
-        <p role="alert" className="mt-4 text-sm leading-relaxed text-sun">
-          {notice}
-        </p>
-      )}
-
           {!isSignup && (
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Esqueceu a senha?{' '}
               <button
                 type="button"
+                onClick={() => {
+                  setMode('entrar')
+                  setStep('recover')
+                  setNotice(null)
+                }}
                 className="text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
               >
                 Recuperar acesso
@@ -242,7 +277,7 @@ export function LoginForm({
             </p>
           )}
         </>
-      ) : (
+      ) : step === 'verify' ? (
         <section aria-labelledby="verification-title">
           <h1 id="verification-title" className="font-display text-4xl leading-[1.05] text-balance">
             Confirme seu <em className="text-sun">e-mail.</em>
@@ -299,6 +334,51 @@ export function LoginForm({
               Voltar
             </button>
           </div>
+        </section>
+      ) : (
+        <section aria-labelledby="recover-title">
+          <h1 id="recover-title" className="font-display text-4xl leading-[1.05] text-balance">
+            Recuperar <em className="text-sun">acesso.</em>
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Informe o e-mail da sua conta. Se houver uma conta com esse endereço, enviaremos as instruções de recuperação.
+          </p>
+          <form onSubmit={handlePasswordResetRequest} className="mt-8 flex flex-col gap-4">
+            <Field id={emailId} label="E-mail">
+              <input
+                id={emailId}
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                placeholder="voce@exemplo.com"
+                value={email}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+                className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
+              />
+            </Field>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#0a1c2b] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
+            >
+              {isSubmitting ? 'Enviando…' : 'Enviar instruções'}
+              <span className="grid size-10 place-items-center rounded-full bg-[#0a1c2b] text-[#f7efe4]">
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </span>
+            </button>
+          </form>
+          <button
+            type="button"
+            onClick={() => {
+              setStep('access')
+              setNotice(null)
+            }}
+            className="mt-5 text-sm text-muted-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:text-foreground"
+          >
+            Voltar para entrar
+          </button>
         </section>
       )}
       {notice && (

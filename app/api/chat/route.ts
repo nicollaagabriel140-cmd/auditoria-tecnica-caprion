@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
-import { generateText, type ModelMessage } from 'ai'
+import { streamText, type ModelMessage } from 'ai'
 import { and, eq, gt, isNull, or } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
@@ -149,7 +150,50 @@ function isRateLimited(request: NextRequest) {
   return false
 }
 
+function modelErrorDetails(error: unknown) {
+  const details = error && typeof error === 'object'
+    ? error as { name?: unknown; statusCode?: unknown; status?: unknown; code?: unknown }
+    : {}
+  return {
+    name: typeof details.name === 'string' ? details.name : 'UnknownError',
+    statusCode: typeof details.statusCode === 'number'
+      ? details.statusCode
+      : typeof details.status === 'number' ? details.status : undefined,
+    code: typeof details.code === 'string' ? details.code : undefined,
+  }
+}
+
+function modelErrorMessage(error: unknown) {
+  const { name, statusCode, code } = modelErrorDetails(error)
+  const normalizedCode = code?.toUpperCase() ?? ''
+
+  if (statusCode === 429 || normalizedCode.includes('RATE_LIMIT')) {
+    return 'O atendimento está recebendo muitas solicitações. Aguarde um pouco e tente novamente.'
+  }
+  if (statusCode === 401 || statusCode === 403 || normalizedCode.includes('API_KEY')) {
+    return 'O atendimento por IA está temporariamente indisponível. Nossa equipe foi notificada.'
+  }
+  if (statusCode === 408 || name.toLowerCase().includes('timeout') || normalizedCode.includes('TIMEOUT')) {
+    return 'A resposta demorou mais que o esperado. Tente novamente.'
+  }
+  if (typeof statusCode === 'number' && statusCode >= 500) {
+    return 'O serviço de IA está instável agora. Tente novamente em alguns instantes.'
+  }
+  return 'Não foi possível responder agora. Tente novamente em instantes.'
+}
+
+function logModelError(error: unknown, requestId: string, userId: string) {
+  console.error('[Caprion] Falha no streaming do modelo', {
+    requestId,
+    userId,
+    model: 'google/gemini-3.7-flash',
+    ...modelErrorDetails(error),
+  })
+}
+
 export async function POST(request: NextRequest) {
+  const requestId = request.headers.get('x-vercel-id')?.split(',')[0].trim() || randomUUID()
+  let userId: string | null = null
   try {
     if (!hasSameOrigin(request)) {
       return errorResponse('Origem da solicitação não autorizada.', 403)
@@ -158,6 +202,7 @@ export async function POST(request: NextRequest) {
     if (sessionError || !session?.user) {
       return errorResponse('Entre na sua conta para conversar com o Caprion.', 401)
     }
+    userId = session.user.id
     if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
       return errorResponse('Formato de solicitação inválido.', 415)
     }
@@ -267,25 +312,70 @@ export async function POST(request: NextRequest) {
     }
 
     const openrouter = createOpenRouter({ apiKey: openRouterApiKey })
-    const { text } = await generateText({
+    const streamAbortController = new AbortController()
+    const abortSignal = AbortSignal.any([request.signal, streamAbortController.signal])
+    let failureLogged = false
+    const recordModelFailure = (error: unknown) => {
+      if (failureLogged) return
+      failureLogged = true
+      logModelError(error, requestId, session.user.id)
+    }
+    const result = streamText({
       model: openrouter('google/gemini-3.7-flash'),
       system: CAPRION_SYSTEM_PROMPT,
       messages: modelMessages,
       maxOutputTokens: 1200,
-      abortSignal: request.signal,
+      abortSignal,
+      onError({ error }) {
+        recordModelFailure(error)
+      },
     })
 
-    return NextResponse.json({ text })
+    const encoder = new TextEncoder()
+    const eventStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const emit = (event: Record<string, unknown>) => {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+        }
+        void (async () => {
+          let failed = false
+          try {
+            for await (const part of result.stream) {
+              if (part.type === 'text-delta') {
+                emit({ type: 'delta', text: part.text })
+              } else if (part.type === 'error') {
+                failed = true
+                recordModelFailure(part.error)
+                emit({ type: 'error', message: modelErrorMessage(part.error) })
+                break
+              }
+            }
+            if (!failed) emit({ type: 'done' })
+          } catch (error) {
+            if (!abortSignal.aborted) {
+              failed = true
+              recordModelFailure(error)
+              emit({ type: 'error', message: modelErrorMessage(error) })
+            }
+          } finally {
+            if (!abortSignal.aborted) controller.close()
+          }
+        })()
+      },
+      cancel() {
+        streamAbortController.abort()
+      },
+    })
+
+    return new Response(eventStream, {
+      headers: {
+        'Cache-Control': 'no-cache, no-transform',
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'X-Request-ID': requestId,
+      },
+    })
   } catch (error) {
-    const details = error && typeof error === 'object'
-      ? error as { name?: unknown; statusCode?: unknown; code?: unknown }
-      : {}
-    console.error('[Caprion] Falha ao processar mensagem', {
-      name: typeof details.name === 'string' ? details.name : 'UnknownError',
-      statusCode: typeof details.statusCode === 'number' ? details.statusCode : undefined,
-      code: typeof details.code === 'string' ? details.code : undefined,
-    })
-
+    logModelError(error, requestId, userId ?? 'unknown')
     return errorResponse('Não foi possível responder agora. Tente novamente em instantes.', 500)
   }
 }

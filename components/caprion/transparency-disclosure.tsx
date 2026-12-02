@@ -4,7 +4,7 @@ const details = [
   {
     icon: Webhook,
     title: 'Liberação do acesso',
-    copy: 'O Pix é criado pela SmokePay. Após a confirmação, o webhook assinado é validado e o plano correspondente é ativado na conta usada na compra.',
+    copy: 'O pagamento é confirmado e o plano correspondente é ativado na conta usada na compra.',
   },
   {
     icon: LockKeyhole,
