@@ -15,6 +15,9 @@ const WEBHOOK_URL = 'https://caprion.site/api/webhooks/smokepay'
 const IDEMPOTENCY_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 type JsonRecord = Record<string, unknown>
+const SMOKEPAY_ENDPOINT = 'https://smokepay.com.br/api/pix/create'
+const SENSITIVE_PROVIDER_FIELD = /(api.?key|authorization|secret|token|password|pix|qr|copy.?paste|payload|code|cpf|email|phone|document)/i
+
 type CheckoutState = {
   checkout: {
     id: string
@@ -42,6 +45,24 @@ function asRecord(value: unknown): JsonRecord | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as JsonRecord)
     : null
+}
+
+function sanitizeProviderBody(value: unknown, fieldName = ''): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeProviderBody(item, fieldName))
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, sanitizeProviderBody(item, key)]),
+    )
+  }
+  if (typeof value === 'string') {
+    if (SENSITIVE_PROVIDER_FIELD.test(fieldName)) return '[redigido]'
+    return value
+      .slice(0, 3_000)
+      .replace(/(x-api-key|api[_ -]?key|authorization|secret|token|password)(\s*[:=]\s*)[^,\s"']+/gi, '$1$2[redigido]')
+  }
+  return SENSITIVE_PROVIDER_FIELD.test(fieldName) ? '[redigido]' : value
 }
 
 function hasSameOrigin(request: NextRequest) {
@@ -209,26 +230,6 @@ export async function POST(request: NextRequest) {
 
     if (activeCheckout) return json(await getCheckoutState(user.id))
 
-    const clientIp = getClientIp(request)
-    const rateLimit = await enforceRateLimits([
-      { key: `payment:user:${user.id}`, limit: 2, windowSeconds: 60 * 60 },
-      ...(clientIp
-        ? [{ key: `payment:ip:${clientIp}`, limit: 6, windowSeconds: 60 * 60 }]
-        : []),
-    ])
-    if (!rateLimit.allowed) {
-      return NextResponse.json(
-        { error: 'Muitas solicitações de pagamento. Tente novamente mais tarde.' },
-        {
-          status: 429,
-          headers: {
-            'Cache-Control': 'no-store, max-age=0',
-            'Retry-After': String(rateLimit.retryAfterSeconds),
-          },
-        },
-      )
-    }
-
     const externalId = `caprion_${createHash('sha256')
       .update(`${user.id}:${selectedPlan.id}:${idempotencyKey}`)
       .digest('hex')
@@ -278,8 +279,31 @@ export async function POST(request: NextRequest) {
     }
     if (order.pixCode) return json(await getCheckoutState(user.id))
 
+    const clientIp = getClientIp(request)
+    const rateLimit = await enforceRateLimits([
+      { key: `payment:user:${user.id}`, limit: 6, windowSeconds: 15 * 60 },
+      ...(clientIp
+        ? [{ key: `payment:ip:${clientIp}`, limit: 18, windowSeconds: 15 * 60 }]
+        : []),
+    ])
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: 'Você atingiu o limite de tentativas de pagamento. Tente novamente em alguns minutos.',
+          retryAfterSeconds: rateLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: {
+            'Cache-Control': 'no-store, max-age=0',
+            'Retry-After': String(rateLimit.retryAfterSeconds),
+          },
+        },
+      )
+    }
+
     const fallbackExpiry = new Date(Date.now() + 60 * 60 * 1000)
-    const providerResponse = await fetch('https://smokepay.com.br/api/pix/create', {
+    const providerResponse = await fetch(SMOKEPAY_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -297,12 +321,23 @@ export async function POST(request: NextRequest) {
       cache: 'no-store',
     })
 
-    const providerPayload: unknown = await providerResponse.json().catch(() => null)
+    const providerBody = await providerResponse.text()
+    let providerPayload: unknown = null
+    try {
+      providerPayload = JSON.parse(providerBody)
+    } catch {
+      providerPayload = null
+    }
+
+    console.info('[SmokePay] Resposta da criação Pix', {
+      status: providerResponse.status,
+      endpoint: SMOKEPAY_ENDPOINT,
+      mode: 'production',
+      body: sanitizeProviderBody(providerPayload ?? providerBody),
+    })
+
     if (!providerResponse.ok) {
-      console.error('[SmokePay] Falha ao criar cobrança Pix', {
-        status: providerResponse.status,
-      })
-      return json({ error: 'Não foi possível gerar o Pix. Tente novamente em instantes.' }, 502)
+      return json({ error: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.' }, 502)
     }
 
     let charge
@@ -311,8 +346,10 @@ export async function POST(request: NextRequest) {
     } catch {
       console.error('[SmokePay] Resposta sem código Pix utilizável', {
         status: providerResponse.status,
+        endpoint: SMOKEPAY_ENDPOINT,
+        mode: 'production',
       })
-      return json({ error: 'O provedor não retornou um código Pix válido.' }, 502)
+      return json({ error: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.' }, 502)
     }
 
     await db

@@ -46,7 +46,7 @@ export function ChatSidebar({
         tabIndex={-1}
         aria-label="Fechar menu"
         onClick={onClose}
-        className={`absolute inset-0 bg-[#06141f]/60 backdrop-blur-[2px] transition-opacity duration-300 ${
+        className={`absolute inset-0 bg-[#06141f]/85 backdrop-blur-md transition-opacity duration-300 ${
           open ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -113,6 +113,15 @@ export function ChatSidebar({
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
             Iniciar uma nova conversa reinicia este contador.
           </p>
+        </section>
+
+        <section aria-labelledby="conversations-title" className="mt-8">
+          <h2 id="conversations-title" className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
+            Conversas
+          </h2>
+          <div className="mt-4 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-5">
+            <p className="text-sm font-medium text-foreground/90">Nenhuma conversa ainda</p>
+          </div>
         </section>
 
         <div className="mt-auto flex flex-col gap-5">
