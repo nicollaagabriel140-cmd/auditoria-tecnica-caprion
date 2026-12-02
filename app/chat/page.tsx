@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { Chat } from '@/components/caprion/chat'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { chatConversations, userEntitlements } from '@/lib/db/schema'
+import { chatConversations, chatUsage, userEntitlements } from '@/lib/db/schema'
 import type { ChatMessage } from '@/lib/chat-handler'
 import { FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
@@ -53,6 +53,15 @@ export default async function ChatPage({
 
   const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === LIFETIME_PLAN.id
   const messageLimit = hasProAccess ? PRO_MESSAGE_LIMIT : FREE_MESSAGE_LIMIT
+  const [usage] = await db
+    .select({ freeMessages: chatUsage.freeMessages, proMessages: chatUsage.proMessages, proDate: chatUsage.proDate })
+    .from(chatUsage)
+    .where(eq(chatUsage.userId, session.user.id))
+    .limit(1)
+  const today = new Date().toISOString().slice(0, 10)
+  const initialUsed = hasProAccess
+    ? usage?.proDate === today ? usage.proMessages : 0
+    : usage?.freeMessages ?? 0
   const accessLabel = entitlement?.plan === LIFETIME_PLAN.id
     ? 'Acesso vitalício ativo'
     : hasProAccess
@@ -64,6 +73,7 @@ export default async function ChatPage({
       <Chat
         key={active?.id ?? 'new'}
         messageLimit={messageLimit}
+        initialUsed={initialUsed}
         accessLabel={accessLabel}
         initialConversationId={active?.id}
         initialMessages={(active?.messages as ChatMessage[] | undefined) ?? []}

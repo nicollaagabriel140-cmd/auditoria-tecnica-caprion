@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Plus, Trash2, X } from 'lucide-react'
+import { ArrowRight, Home, Plus, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { Logo } from './logo'
@@ -80,6 +80,15 @@ export function ChatSidebar({
           </button>
         </div>
 
+        <Link
+          href="/"
+          onClick={onClose}
+          className="mt-6 flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm text-foreground/80 transition-colors hover:bg-white/10 hover:text-foreground"
+        >
+          <Home className="size-4" aria-hidden="true" />
+          Voltar à tela inicial
+        </Link>
+
         <button
           type="button"
           onClick={() => {
@@ -94,7 +103,7 @@ export function ChatSidebar({
 
         <section className="mt-6">
           <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
-            Mensagens desta conversa
+            Mensagens da conta
           </p>
           <p className="mt-3 font-display text-4xl leading-none">
             {used}
@@ -115,11 +124,11 @@ export function ChatSidebar({
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {remaining === 0
-              ? 'Limite desta conversa atingido.'
-              : `Restam ${remaining} ${remaining === 1 ? 'mensagem' : 'mensagens'} nesta conversa.`}
+              ? 'Limite atual atingido.'
+              : `Restam ${remaining} ${remaining === 1 ? 'mensagem' : 'mensagens'} no limite atual.`}
           </p>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
-            Iniciar uma nova conversa reinicia este contador.
+            O contador acompanha sua conta e não reinicia ao criar outra conversa.
           </p>
         </section>
 

@@ -53,15 +53,18 @@ export function Chat({
   initialConversationId,
   initialMessages = [],
   initialConversations = [],
+  initialUsed = 0,
 }: {
   messageLimit?: number
   accessLabel?: string
+  initialUsed?: number
   initialConversationId?: string
   initialMessages?: ChatMessage[]
   initialConversations?: ConversationSummary[]
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages)
   const [conversations, setConversations] = useState(initialConversations)
+  const [used, setUsed] = useState(initialUsed)
   const conversationIdRef = useRef<string | null>(initialConversationId ?? null)
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([])
   const [attachmentError, setAttachmentError] = useState('')
@@ -77,7 +80,6 @@ export function Chat({
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   const empty = messages.length === 0
-  const used = messages.filter((m) => m.role === 'user').length
   const limitReached = used >= messageLimit
 
   useEffect(() => setHello(greeting()), [])
@@ -85,10 +87,10 @@ export function Chat({
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
 
-  function persist(id: string, list: ChatMessage[]) {
+  async function persist(id: string, list: ChatMessage[]) {
     const first = list.find((item) => item.role === 'user')
     const title = first ? titleFrom(first) : 'Nova conversa'
-    fetch(`/api/conversations/${id}`, {
+    const response = await fetch(`/api/conversations/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -101,15 +103,12 @@ export function Chat({
         })),
       }),
     })
-      .then((response) => {
-        if (!response.ok) return
-        const updatedAt = new Date().toISOString()
-        setConversations((current) => [
-          { id, title, updatedAt },
-          ...current.filter((item) => item.id !== id),
-        ])
-      })
-      .catch(() => {})
+    if (!response.ok) throw new Error('Não foi possível salvar a conversa no histórico.')
+    const updatedAt = new Date().toISOString()
+    setConversations((current) => [
+      { id, title, updatedAt },
+      ...current.filter((item) => item.id !== id),
+    ])
   }
 
   function addAttachments(files: File[]) {
@@ -175,7 +174,6 @@ export function Chat({
     const conversationId = conversationIdRef.current
     const answer: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: '' }
     setMessages(history)
-    if (!previousMessage) persist(conversationId, history)
     setInput((current) => current === value ? '' : current)
     setFailed('')
     setFailedRequest(null)
@@ -185,7 +183,9 @@ export function Chat({
 
     const controller = new AbortController()
     abortRef.current = controller
+    let completedMessages: ChatMessage[] | null = null
     try {
+      await persist(conversationId, history)
       const outgoingAttachments = await Promise.all(
         attachments.map(async ({ file, type }) => ({
           name: file.name,
@@ -200,22 +200,26 @@ export function Chat({
         setMessages([...history, { ...answer, text: streamedText }])
       })
       const finalMessages = [...history, { ...answer, text: reply }]
+      completedMessages = finalMessages
       setPendingAttachments((current) =>
         current.filter((item) => !attachments.some(({ id }) => id === item.id)),
       )
       setMessages(finalMessages)
-      persist(conversationId, finalMessages)
+      setUsed((current) => current + 1)
+      await persist(conversationId, finalMessages)
       setFailedRequest(null)
       setInput((current) => current === value ? '' : current)
     } catch (error) {
-      setMessages(history)
+      setMessages(completedMessages ?? history)
       setFailed(
-        controller.signal.aborted
-          ? 'A resposta foi interrompida. Tente novamente quando quiser.'
-          : error instanceof Error ? error.message : 'Não foi possível responder agora.',
+        completedMessages
+          ? 'A resposta foi gerada, mas não foi salva no histórico. Envie outra mensagem para tentar sincronizar.'
+          : controller.signal.aborted
+            ? 'A resposta foi interrompida. Tente novamente quando quiser.'
+            : error instanceof Error ? error.message : 'Não foi possível responder agora.',
       )
-      setFailedRequest({ messageId: message.id, text: value, attachments })
-      setInput((current) => current || value)
+      setFailedRequest(completedMessages ? null : { messageId: message.id, text: value, attachments })
+      if (!completedMessages) setInput((current) => current || value)
     } finally {
       setBusy(false)
       if (abortRef.current === controller) abortRef.current = null
@@ -269,7 +273,7 @@ export function Chat({
           >
             <Menu className="size-5" />
           </button>
-          <Logo href="/chat" markClassName="w-9" />
+          <Logo href="/" markClassName="w-9" />
         </div>
         <button
           type="button"
@@ -393,7 +397,7 @@ export function Chat({
             className="glass mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-sm"
           >
             <span className="text-muted-foreground">
-              Você usou as {messageLimit} mensagens desta conversa.
+              Você usou as {messageLimit} mensagens do limite atual.
             </span>
             <Link href="/planos" className="text-sun underline underline-offset-4">
               Assinar um plano

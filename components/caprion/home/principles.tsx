@@ -12,7 +12,7 @@ const principles = [
   {
     number: '03',
     title: 'Mantenha o controle',
-    text: 'Suas conversas não viram um histórico salvo no Caprion. Você decide o que compartilhar.',
+    text: 'Suas conversas ficam no histórico da sua conta, e você pode excluir qualquer conversa quando quiser.',
   },
 ]
 
