@@ -1,11 +1,16 @@
 'use client'
 
-import { ArrowRight, Plus, X } from 'lucide-react'
+import { ArrowRight, Plus, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { Logo } from './logo'
 
+export type ConversationSummary = { id: string; title: string; updatedAt: string }
+
 type ChatSidebarProps = {
+  conversations: ConversationSummary[]
+  activeId: string | null
+  onDelete: (id: string) => void
   open: boolean
   onClose: () => void
   onNewChat: () => void
@@ -21,6 +26,9 @@ export function ChatSidebar({
   used,
   messageLimit,
   accessLabel,
+  conversations,
+  activeId,
+  onDelete,
 }: ChatSidebarProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const remaining = Math.max(messageLimit - used, 0)
@@ -84,7 +92,7 @@ export function ChatSidebar({
           Nova conversa
         </button>
 
-        <section className="mt-8">
+        <section className="mt-6">
           <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
             Mensagens desta conversa
           </p>
@@ -119,9 +127,35 @@ export function ChatSidebar({
           <h2 id="conversations-title" className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
             Conversas
           </h2>
-          <div className="mt-4 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-5">
-            <p className="text-sm font-medium text-foreground/90">Nenhuma conversa ainda</p>
-          </div>
+          {conversations.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-5">
+              <p className="text-sm text-foreground/80">Nenhuma conversa ainda</p>
+            </div>
+          ) : (
+            <ul className="scroll-soft mt-4 flex max-h-56 flex-col gap-1 overflow-y-auto">
+              {conversations.map((item) => (
+                <li key={item.id} className="group relative">
+                  <a
+                    href={`/chat?c=${item.id}`}
+                    aria-current={item.id === activeId ? 'page' : undefined}
+                    className={`block truncate rounded-xl py-2.5 pr-10 pl-3 text-sm transition-colors hover:bg-white/10 ${
+                      item.id === activeId ? 'bg-white/10 text-foreground' : 'text-foreground/75'
+                    }`}
+                  >
+                    {item.title}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(item.id)}
+                    aria-label={`Excluir conversa ${item.title}`}
+                    className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-foreground/50 transition-colors hover:bg-white/10 hover:text-foreground"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <div className="mt-auto flex flex-col gap-5">
