@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
-import { Check, Infinity as InfinityIcon } from 'lucide-react'
+import { AlertTriangle, Check, Infinity as InfinityIcon, LoaderCircle } from 'lucide-react'
 import { PixPaymentPanel } from '@/components/caprion/pix-payment-panel'
 import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
@@ -85,8 +85,8 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [requestError, setRequestError] = useState<string | null>(null)
-  const { data, error, isLoading, mutate } = useSWR<CheckoutState>(
+  const [requestError, setRequestError] = useState<{ planId: 'pro' | 'lifetime'; message: string } | null>(null)
+  const { data, isLoading, mutate } = useSWR<CheckoutState>(
     isAuthenticated ? '/api/payments/checkout' : null,
     fetchCheckoutState,
     {
@@ -121,7 +121,10 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
         return
       }
       if (!response.ok || !result) {
-        setRequestError(result?.error ?? 'Não foi possível gerar o Pix. Tente novamente.')
+        setRequestError({
+          planId,
+          message: result?.error ?? 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.',
+        })
         return
       }
 
@@ -129,7 +132,10 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
       await mutate(result, { revalidate: false })
       setNotice('Pix gerado. O acesso é liberado após a confirmação do pagamento.')
     } catch {
-      setRequestError('Não foi possível gerar o Pix. Tente novamente em instantes.')
+      setRequestError({
+        planId,
+        message: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.',
+      })
     } finally {
       setIsSubmitting(false)
       setSubmittingPlan(null)
@@ -155,7 +161,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
             <article
               key={plan.id}
               style={{ animationDelay: `${index * 90}ms` }}
-              className={`rise relative flex flex-col rounded-[1.75rem] p-6 sm:p-7 ${plan.featured ? 'border border-sun/45 bg-[linear-gradient(150deg,rgba(244,205,163,0.12),rgba(255,255,255,0.035)_55%)] shadow-[0_24px_90px_-50px_rgba(244,205,163,0.6)]' : 'glass'}`}
+              className="rise plan-card relative flex flex-col rounded-[1.75rem] p-6 sm:p-7"
             >
               {plan.featured && (
                 <span className="absolute -top-3 left-6 rounded-full bg-sun px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#0a1c2b] uppercase">Acesso permanente</span>
@@ -170,7 +176,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
 
               <div className="mt-7 flex min-h-14 items-baseline gap-1.5">
                 {plan.priceCents === 0 ? (
-                  <span className="font-display text-5xl leading-none">Grátis</span>
+                  <span className="font-display text-5xl leading-none">R$ 0,00</span>
                 ) : (
                   <>
                     <span className="text-base text-muted-foreground">R$</span>
@@ -202,7 +208,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   type="button"
                   onClick={() => createPixCharge(plan.id as 'pro' | 'lifetime')}
                   disabled={buttonDisabled}
-                  className={`mt-7 rounded-full py-3.5 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${plan.featured ? 'bg-[#f7efe4] text-[#0a1c2b] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}
+                  className={`mt-7 flex items-center justify-center gap-2 rounded-full py-3.5 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${plan.featured ? 'bg-[#f7efe4] text-[#0a1c2b] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}
                 >
                   {matchingCheckout
                     ? 'Pix gerado abaixo'
@@ -215,13 +221,23 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                           : isLoading
                             ? 'Verificando conta…'
                             : isSubmitting && submittingPlan === plan.id
-                              ? 'Gerando Pix…'
+                              ? <><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Gerando Pix…</>
                               : isLifetime && data?.entitlement?.plan === 'pro'
                                 ? 'Fazer upgrade para vitalício'
                                 : isLifetime ? 'Adquirir acesso vitalício' : 'Assinar Pro via Pix'}
                 </button>
               )}
 
+              {requestError?.planId === plan.id && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200/25 bg-red-950/35 px-4 py-3 text-left text-[13px] leading-relaxed text-red-100"
+                >
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-red-200" />
+                  <p>{requestError.message}</p>
+                </div>
+              )}
               {isPaid && data?.entitlement?.plan === plan.id && (
                 <p role="status" className="mt-3 text-center text-sm text-sun">
                   {isLifetime ? 'Seu acesso permanente está ativo.' : `Seu Pro está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
@@ -229,20 +245,10 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               )}
               {matchingCheckout && data?.checkout && <PixPaymentPanel payment={data.checkout} planName={isLifetime ? 'Vitalício' : 'Pro'} />}
               {matchingCheckout && notice && <p role="status" className="mt-3 text-center text-sm text-sun">{notice}</p>}
-              {matchingCheckout && (requestError || error) && (
-                <p role="alert" className="mt-3 text-center text-sm text-destructive">
-                  {requestError ?? 'Não foi possível carregar o estado do pagamento.'}
-                </p>
-              )}
             </article>
           )
         })}
       </div>
-      {(requestError || error) && !data?.checkout && (
-        <p role="alert" className="mt-4 text-center text-sm text-destructive">
-          {requestError ?? 'Não foi possível carregar o estado do pagamento.'}
-        </p>
-      )}
       <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground/75">
         Valores em reais. O plano Pro dura 30 dias; o Vitalício é pagamento único e não expira. O acesso pago é ativado depois da confirmação do Pix pelo provedor.
       </p>

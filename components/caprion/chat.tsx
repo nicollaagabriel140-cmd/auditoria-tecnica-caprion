@@ -54,6 +54,7 @@ export function Chat({
   const endRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   const empty = messages.length === 0
   const used = messages.filter((m) => m.role === 'user').length
@@ -151,6 +152,11 @@ export function Chat({
     }
   }
 
+  function closeMenu() {
+    setMenuOpen(false)
+    window.requestAnimationFrame(() => menuButtonRef.current?.focus())
+  }
+
   function stop() {
     abortRef.current?.abort()
   }
@@ -165,12 +171,13 @@ export function Chat({
   }
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-4xl flex-col px-4 sm:px-8">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-4xl flex-col overflow-x-hidden px-4 sm:px-8">
       <header className="flex items-center justify-between py-5">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
+            ref={menuButtonRef}
             aria-label="Abrir menu"
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
@@ -192,14 +199,14 @@ export function Chat({
 
       <ChatSidebar
         open={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={closeMenu}
         onNewChat={reset}
         used={used}
         messageLimit={messageLimit}
         accessLabel={accessLabel}
       />
 
-      <div className="scroll-soft flex-1 overflow-y-auto pb-6">
+      <div className="scroll-soft min-h-0 flex-1 overflow-y-auto pb-6">
         {empty ? (
           <div className="flex min-h-full flex-col items-center justify-center text-center">
             <div className="rise flex flex-col items-center">
@@ -218,7 +225,7 @@ export function Chat({
                   <button
                     type="button"
                     onClick={() => submit(s)}
-                    className="glass w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground/85 transition-all hover:bg-white/15 hover:text-foreground"
+                    className="chat-suggestion w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:bg-[#0b2638] hover:text-white"
                   >
                     {s}
                   </button>
@@ -284,8 +291,8 @@ export function Chat({
         )}
       </div>
 
-      <div className="pb-5 sm:pb-7">
-        <p className="mb-3 text-center text-xs text-muted-foreground">
+      <div className="pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]">
+        <p className="mb-3 text-center text-[13px] leading-relaxed text-foreground/85">
           Mensagens e anexos são enviados ao OpenRouter para processamento. O Caprion não salva o histórico da conversa; evite compartilhar informações sensíveis.
         </p>
         {limitReached && (
@@ -308,6 +315,11 @@ export function Chat({
           }}
           className="glass-deep rounded-[1.75rem] p-2 focus-within:border-white/30"
         >
+          {attachmentError && (
+            <p role="alert" className="px-4 pt-2 text-sm text-red-200/90">
+              {attachmentError}
+            </p>
+          )}
           <ChatAttachments
             files={pendingAttachments}
             disabled={busy || limitReached}
@@ -316,49 +328,43 @@ export function Chat({
               setPendingAttachments((current) => current.filter((file) => file.id !== id))
               setAttachmentError('')
             }}
-          />
-          {attachmentError && (
-            <p role="alert" className="px-4 pt-2 text-sm text-red-200/90">
-              {attachmentError}
-            </p>
-          )}
-          <label htmlFor="mensagem" className="sr-only">
-            Mensagem para o Caprion
-          </label>
-          <textarea
-            id="mensagem"
-            ref={areaRef}
-            rows={1}
-            value={input}
-            disabled={limitReached}
-            placeholder={
-              limitReached ? 'Limite do plano grátis atingido' : 'Escreva com calma…'
-            }
-            onChange={(e) => {
-              setInput(e.target.value)
-              e.target.style.height = 'auto'
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`
-            }}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                e.keyCode !== 229
-              ) {
-                e.preventDefault()
-                submit(input)
+          >
+            <label htmlFor="mensagem" className="sr-only">
+              Mensagem para o Caprion
+            </label>
+            <textarea
+              id="mensagem"
+              ref={areaRef}
+              rows={1}
+              value={input}
+              disabled={limitReached}
+              placeholder={
+                limitReached ? 'Limite do plano grátis atingido' : 'Escreva com calma…'
               }
-            }}
-            className="block max-h-44 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/40"
-          />
-          <div className="flex items-center justify-end pt-1">
+              onChange={(e) => {
+                setInput(e.target.value)
+                e.target.style.height = 'auto'
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.keyCode !== 229
+                ) {
+                  e.preventDefault()
+                  submit(input)
+                }
+              }}
+              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
+            />
             {busy ? (
               <button
                 type="button"
                 onClick={stop}
                 aria-label="Interromper"
-                className="grid size-10 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
               >
                 <Square className="size-3.5 fill-current" />
               </button>
@@ -367,12 +373,12 @@ export function Chat({
                 type="submit"
                 disabled={(!input.trim() && pendingAttachments.length === 0) || limitReached}
                 aria-label="Enviar"
-                className="grid size-10 place-items-center rounded-full bg-[#f7efe4] text-[#0a1c2b] transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f7efe4] text-[#0a1c2b] transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
               >
                 <ArrowUp className="size-4" />
               </button>
             )}
-          </div>
+          </ChatAttachments>
         </form>
       </div>
     </div>
