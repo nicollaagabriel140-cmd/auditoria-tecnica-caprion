@@ -1,47 +1,44 @@
-export default function Page() {
+import { Closing } from '@/components/caprion/home/closing'
+import { ConversationPreview } from '@/components/caprion/home/conversation-preview'
+import { Hero } from '@/components/caprion/home/hero'
+import { Principles } from '@/components/caprion/home/principles'
+import { SiteHeader } from '@/components/caprion/home/site-header'
+import { Plans } from '@/components/caprion/plans'
+import { TransparencyDisclosure } from '@/components/caprion/transparency-disclosure'
+import { auth } from '@/lib/auth'
+
+export const dynamic = 'force-dynamic'
+
+export default async function Home() {
+  const { data: session } = await auth.getSession()
+
   return (
-    <main
-      style={{
-        colorScheme: 'light dark',
-        position: 'relative',
-        display: 'flex',
-        minHeight: '100vh',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'light-dark(#fff, #000)',
-        color: 'light-dark(#000, #fff)',
-      }}
-    >
-      <svg
-        aria-hidden="true"
-        style={{ width: 80, height: 80 }}
-        width={80}
-        height={80}
-        fill="none"
-        viewBox="0 0 20 20"
-        xmlns="http://www.w3.org/2000/svg"
-        stroke="currentColor"
-        strokeWidth="0.5"
-      >
-        <path
-          d="M14.2 14.2H17V6.9375C17 4.76288 15.2371 3 13.0625 3H5.8V5.8M14.2 14.2V7.79063L7.79062 14.2H14.2ZM14.2 14.2V17H6.9375C4.76288 17 3 15.2371 3 13.0625V5.8H5.8M5.8 5.8V12.2313L12.2313 5.8H5.8Z"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <p
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: 'calc(50% + 56px)',
-          transform: 'translateX(-50%)',
-          whiteSpace: 'nowrap',
-          fontSize: '14px',
-          fontWeight: 500,
-          color: 'light-dark(#71717a, #a1a1aa)',
-        }}
-      >
-        Your v0 generation will show here.
-      </p>
-    </main>
+    <>
+      <SiteHeader />
+      <main>
+        <Hero />
+        <ConversationPreview />
+        <Principles />
+        <section
+          id="planos"
+          className="mx-auto w-full max-w-6xl px-5 pb-10 sm:px-10"
+        >
+          <div className="mx-auto max-w-2xl pb-12 text-center">
+            <p className="mb-5 text-xs tracking-[0.28em] text-sun uppercase">
+              Planos claros, sem recorrência
+            </p>
+            <h2 className="font-display text-5xl leading-[1] text-balance sm:text-6xl">
+              Escolha como quer <em className="text-sun">continuar.</em>
+            </h2>
+            <p className="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
+              Comece grátis, escolha 30 dias de Pro ou faça um pagamento único pelo acesso vitalício. O Pix é confirmado antes da liberação.
+            </p>
+          </div>
+          <Plans isAuthenticated={Boolean(session?.user)} />
+        </section>
+        <TransparencyDisclosure />
+        <Closing />
+      </main>
+    </>
   )
 }

@@ -1,0 +1,380 @@
+'use client'
+
+import { ArrowUp, Menu, Plus, Square } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import { type ChatMessage, sendToCaprion } from '@/lib/chat-handler'
+import { ChatAttachments, type PendingAttachment } from './chat-attachments'
+import { ChatSidebar } from './chat-sidebar'
+import { FREE_MESSAGE_LIMIT } from '@/lib/plans'
+import { Logo, Mark } from './logo'
+
+const SUGGESTIONS = [
+  'Vale a pena largar a faculdade para empreender?',
+  'Quais riscos estou ignorando nesta decisão?',
+  'Critique minha ideia de negócio com franqueza e contexto',
+  'Explique um tema difícil com clareza, sem simplificar demais',
+]
+
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Bom dia.'
+  if (h < 18) return 'Boa tarde.'
+  return 'Boa noite.'
+}
+
+function readAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Não foi possível ler o arquivo selecionado.'))
+    }
+    reader.onerror = () => reject(new Error('Não foi possível ler o arquivo selecionado.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export function Chat({
+  messageLimit = FREE_MESSAGE_LIMIT,
+  accessLabel = 'Grátis',
+}: {
+  messageLimit?: number
+  accessLabel?: string
+}) {
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([])
+  const [attachmentError, setAttachmentError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
+  const [input, setInput] = useState('')
+  const [hello, setHello] = useState('Olá.')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const endRef = useRef<HTMLDivElement>(null)
+  const areaRef = useRef<HTMLTextAreaElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const empty = messages.length === 0
+  const used = messages.filter((m) => m.role === 'user').length
+  const limitReached = used >= messageLimit
+
+  useEffect(() => setHello(greeting()), [])
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, busy])
+
+  function addAttachments(files: File[]) {
+    setAttachmentError('')
+    const mimeByExtension: Record<string, string> = {
+      pdf: 'application/pdf',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      txt: 'text/plain',
+      csv: 'text/csv',
+    }
+    const additions = files.map((file) => {
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+      const type = file.type || mimeByExtension[extension] || ''
+      return { id: crypto.randomUUID(), file, type }
+    })
+    const allowed = new Set(Object.values(mimeByExtension))
+
+    if (additions.some(({ type }) => !allowed.has(type))) {
+      setAttachmentError('Esse formato não é aceito. Use PDF, JPG, PNG, WebP, TXT ou CSV.')
+      return
+    }
+    if (pendingAttachments.length + additions.length > 4) {
+      setAttachmentError('Você pode anexar até quatro arquivos por mensagem.')
+      return
+    }
+    const totalBytes = [...pendingAttachments, ...additions]
+      .reduce((total, attachment) => total + attachment.file.size, 0)
+    if (totalBytes > 3 * 1024 * 1024) {
+      setAttachmentError('O tamanho total dos arquivos deve ser de até 3 MB.')
+      return
+    }
+
+    setPendingAttachments((current) => [...current, ...additions])
+  }
+
+  async function submit(text: string, attachments = pendingAttachments) {
+    const value = text.trim()
+    if ((!value && attachments.length === 0) || busy || limitReached) return
+
+    const message: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: value,
+      attachments: attachments.map(({ id, file, type }) => ({ id, name: file.name, type })),
+    }
+    const history = [...messages, message]
+    setMessages(history)
+    setInput('')
+    setFailed('')
+    setAttachmentError('')
+    setBusy(true)
+    if (areaRef.current) areaRef.current.style.height = 'auto'
+
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const outgoingAttachments = await Promise.all(
+        attachments.map(async ({ file, type }) => ({
+          name: file.name,
+          type,
+          dataUrl: await readAsDataUrl(file),
+        })),
+      )
+      const requestHistory = [
+        ...messages,
+        { ...message, attachments: outgoingAttachments },
+      ]
+      const reply = await sendToCaprion(requestHistory, controller.signal)
+      setPendingAttachments((current) =>
+        current.filter((item) => !attachments.some(({ id }) => id === item.id)),
+      )
+      if (reply) {
+        setMessages((prev) => [
+          ...prev,
+          { id: crypto.randomUUID(), role: 'assistant', text: reply },
+        ])
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setFailed(error instanceof Error ? error.message : 'Não foi possível responder agora.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function stop() {
+    abortRef.current?.abort()
+  }
+
+  function reset() {
+    stop()
+    setMessages([])
+    setInput('')
+    setPendingAttachments([])
+    setAttachmentError('')
+    setFailed('')
+  }
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-4xl flex-col px-4 sm:px-8">
+      <header className="flex items-center justify-between py-5">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            className="glass grid size-11 place-items-center rounded-full transition-colors hover:bg-white/15"
+          >
+            <Menu className="size-5" />
+          </button>
+          <Logo href="/chat" markClassName="w-9" />
+        </div>
+        <button
+          type="button"
+          onClick={reset}
+          aria-label="Nova conversa"
+          className="glass grid size-11 place-items-center rounded-full transition-colors hover:bg-white/15"
+        >
+          <Plus className="size-5" />
+        </button>
+      </header>
+
+      <ChatSidebar
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onNewChat={reset}
+        used={used}
+        messageLimit={messageLimit}
+        accessLabel={accessLabel}
+      />
+
+      <div className="scroll-soft flex-1 overflow-y-auto pb-6">
+        {empty ? (
+          <div className="flex min-h-full flex-col items-center justify-center text-center">
+            <div className="rise flex flex-col items-center">
+              <h1 className="font-display text-6xl leading-[0.95] text-balance sm:text-8xl">
+                {hello}
+                <br />
+                <em className="text-sun">O que vamos pensar?</em>
+              </h1>
+            </div>
+            <ul
+              className="rise mt-12 grid w-full max-w-2xl gap-2.5 sm:grid-cols-2"
+              style={{ animationDelay: '160ms' }}
+            >
+              {SUGGESTIONS.map((s) => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onClick={() => submit(s)}
+                    className="glass w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground/85 transition-all hover:bg-white/15 hover:text-foreground"
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-8 pt-4">
+            {messages.map((m) => {
+              if (m.role === 'user') {
+                return (
+                  <div key={m.id} className="rise flex justify-end">
+                    <div className="glass max-w-[85%] rounded-3xl rounded-br-lg px-5 py-3 text-[15px] leading-relaxed">
+                      {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+                      {m.attachments && m.attachments.length > 0 && (
+                        <ul className="flex flex-wrap gap-2" aria-label="Arquivos anexados">
+                          {m.attachments.map((attachment) => (
+                            <li key={attachment.id ?? attachment.name} className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/15 px-3 py-1.5 text-xs">
+                              <span className="max-w-40 truncate">{attachment.name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )
+              }
+              return (
+                <div key={m.id} className="rise flex gap-4">
+                  <Mark className="mt-1.5 w-7 shrink-0 opacity-90" />
+                  <div className="glass-deep min-w-0 flex-1 rounded-3xl rounded-tl-lg px-6 py-5 text-[15px] leading-[1.75] [&_a]:text-sun [&_a]:underline [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-black/30 [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
+                    <ReactMarkdown>{m.text}</ReactMarkdown>
+                  </div>
+                </div>
+              )
+            })}
+            {busy && (
+              <div className="flex items-center gap-4" role="status">
+                <Mark className="w-7 shrink-0 opacity-90" />
+                <span className="sr-only">Caprion está pensando</span>
+                <div className="flex gap-1.5" aria-hidden>
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="h-px w-5 rounded-full bg-sun"
+                      style={{
+                        animation: 'tide 1.4s ease-in-out infinite',
+                        animationDelay: `${i * 0.18}s`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+            {failed && (
+              <p className="text-center text-sm text-red-200/90" role="alert">
+                {failed}
+              </p>
+            )}
+            <div ref={endRef} />
+          </div>
+        )}
+      </div>
+
+      <div className="pb-5 sm:pb-7">
+        <p className="mb-3 text-center text-xs text-muted-foreground">
+          Mensagens e anexos são enviados ao OpenRouter para processamento. O Caprion não salva o histórico da conversa; evite compartilhar informações sensíveis.
+        </p>
+        {limitReached && (
+          <p
+            role="status"
+            className="glass mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-sm"
+          >
+            <span className="text-muted-foreground">
+              Você usou as {messageLimit} mensagens desta conversa.
+            </span>
+            <Link href="/planos" className="text-sun underline underline-offset-4">
+              Ver planos
+            </Link>
+          </p>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit(input)
+          }}
+          className="glass-deep rounded-[1.75rem] p-2 focus-within:border-white/30"
+        >
+          <ChatAttachments
+            files={pendingAttachments}
+            disabled={busy || limitReached}
+            onSelect={addAttachments}
+            onRemove={(id) => {
+              setPendingAttachments((current) => current.filter((file) => file.id !== id))
+              setAttachmentError('')
+            }}
+          />
+          {attachmentError && (
+            <p role="alert" className="px-4 pt-2 text-sm text-red-200/90">
+              {attachmentError}
+            </p>
+          )}
+          <label htmlFor="mensagem" className="sr-only">
+            Mensagem para o Caprion
+          </label>
+          <textarea
+            id="mensagem"
+            ref={areaRef}
+            rows={1}
+            value={input}
+            disabled={limitReached}
+            placeholder={
+              limitReached ? 'Limite do plano grátis atingido' : 'Escreva com calma…'
+            }
+            onChange={(e) => {
+              setInput(e.target.value)
+              e.target.style.height = 'auto'
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                e.keyCode !== 229
+              ) {
+                e.preventDefault()
+                submit(input)
+              }
+            }}
+            className="block max-h-44 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/40"
+          />
+          <div className="flex items-center justify-end pt-1">
+            {busy ? (
+              <button
+                type="button"
+                onClick={stop}
+                aria-label="Interromper"
+                className="grid size-10 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+              >
+                <Square className="size-3.5 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={(!input.trim() && pendingAttachments.length === 0) || limitReached}
+                aria-label="Enviar"
+                className="grid size-10 place-items-center rounded-full bg-[#f7efe4] text-[#0a1c2b] transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
+              >
+                <ArrowUp className="size-4" />
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,137 @@
+'use client'
+
+import { Plus, Sparkles, X } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useRef } from 'react'
+import { Logo } from './logo'
+
+type ChatSidebarProps = {
+  open: boolean
+  onClose: () => void
+  onNewChat: () => void
+  used: number
+  messageLimit: number
+  accessLabel: string
+}
+
+export function ChatSidebar({
+  open,
+  onClose,
+  onNewChat,
+  used,
+  messageLimit,
+  accessLabel,
+}: ChatSidebarProps) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const remaining = Math.max(messageLimit - used, 0)
+  const progress = Math.min(used / messageLimit, 1) * 100
+
+  useEffect(() => {
+    if (!open) return
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`}
+      aria-hidden={!open}
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Fechar menu"
+        onClick={onClose}
+        className={`absolute inset-0 bg-[#06141f]/60 backdrop-blur-[2px] transition-opacity duration-300 ${
+          open ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu do Caprion"
+        className={`glass-deep absolute inset-y-3 left-3 flex w-[min(20rem,calc(100%-1.5rem))] flex-col rounded-[1.75rem] p-5 transition-transform duration-300 ease-out ${
+          open ? 'translate-x-0' : '-translate-x-[110%]'
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <Logo href="/chat" markClassName="w-8" />
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar menu"
+            className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            onNewChat()
+            onClose()
+          }}
+          className="glass mt-8 flex items-center gap-2.5 rounded-full py-2.5 pr-5 pl-4 text-sm transition-colors hover:bg-white/15"
+        >
+          <Plus className="size-4" />
+          Nova conversa
+        </button>
+
+        <section className="mt-8">
+          <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
+            Mensagens desta conversa
+          </p>
+          <p className="mt-3 font-display text-4xl leading-none">
+            {used}
+            <span className="text-muted-foreground"> / {messageLimit}</span>
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Mensagens usadas"
+            aria-valuemin={0}
+            aria-valuemax={messageLimit}
+            aria-valuenow={Math.min(used, messageLimit)}
+            className="mt-4 h-1 overflow-hidden rounded-full bg-white/10"
+          >
+            <div
+              className="h-full rounded-full bg-sun transition-[width] duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {remaining === 0
+              ? 'Limite desta conversa atingido.'
+              : `Restam ${remaining} ${remaining === 1 ? 'mensagem' : 'mensagens'} nesta conversa.`}
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground/80">
+            Iniciar uma nova conversa reinicia este contador.
+          </p>
+        </section>
+
+        <div className="mt-auto flex flex-col gap-5">
+          <Link
+            href="/planos"
+            className="flex items-center justify-center gap-2.5 rounded-full bg-[#f7efe4] py-3 text-sm font-medium text-[#0a1c2b] transition-transform hover:scale-[1.02]"
+          >
+            <Sparkles className="size-4" />
+            Assinar um plano
+          </Link>
+
+          <div className="border-t border-white/10 pt-5">
+            <p className="text-xs tracking-[0.22em] text-muted-foreground uppercase">
+              Acesso
+            </p>
+            <p className="mt-2 text-sm text-foreground/90">{accessLabel}</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
+}
