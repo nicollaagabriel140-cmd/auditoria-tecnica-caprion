@@ -77,9 +77,6 @@ export function ChatAttachments({
           ))}
         </div>
       )}
-      <p className="mt-1 pl-2 text-xs leading-relaxed text-foreground/75">
-        PDF, JPG, PNG, WebP, TXT ou CSV · até 4 arquivos e 3 MB no total.
-      </p>
     </div>
   )
 }

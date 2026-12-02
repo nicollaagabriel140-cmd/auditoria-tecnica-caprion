@@ -61,7 +61,14 @@ function findPixCode(value: unknown, parentPath = '', depth = 0): string | null 
     if (typeof child === 'string' && (isQrPayload || isPayload || isPixCodeField)) {
       const candidate = child.trim()
       const looksLikePixPayload = /^(000201|BR\.GOV\.BCB\.PIX)/i.test(candidate)
-      if (looksLikePixPayload && candidate.length <= 5_000) return candidate
+      const isExplicitPixCode = PIX_CODE_FIELDS.has(normalizedKey)
+      if (
+        candidate.length <= 5_000 &&
+        ((looksLikePixPayload && candidate.length >= 20) ||
+          (isExplicitPixCode && candidate.length >= 20))
+      ) {
+        return candidate
+      }
     }
 
     const nested = findPixCode(child, path, depth + 1)

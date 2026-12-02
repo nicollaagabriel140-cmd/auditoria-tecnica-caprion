@@ -8,7 +8,7 @@ import { type ChatMessage, sendToCaprion } from '@/lib/chat-handler'
 import { ChatAttachments, type PendingAttachment } from './chat-attachments'
 import { ChatSidebar, type ConversationSummary } from './chat-sidebar'
 import { FREE_MESSAGE_LIMIT } from '@/lib/plans'
-import { Logo, Mark } from './logo'
+import { Logo } from './logo'
 
 const SUGGESTIONS = [
   'Vale a pena largar a faculdade para empreender?',
@@ -312,7 +312,6 @@ export function Chat({
               }
               return (
                 <div key={m.id} className="rise flex gap-4">
-                  <Mark className="mt-1.5 w-7 shrink-0 opacity-90" />
                   <div className="glass-deep min-w-0 flex-1 rounded-3xl rounded-tl-lg px-6 py-5 text-[15px] leading-[1.75] [&_a]:text-sun [&_a]:underline [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-black/30 [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
                     <ReactMarkdown>{m.text}</ReactMarkdown>
                   </div>
@@ -320,8 +319,7 @@ export function Chat({
               )
             })}
             {busy && (
-              <div className="flex items-center gap-4" role="status">
-                <Mark className="w-7 shrink-0 opacity-90" />
+              <div className="flex items-center" role="status">
                 <span className="sr-only">Caprion está pensando</span>
                 <div className="flex gap-1.5" aria-hidden>
                   {[0, 1, 2].map((i) => (
@@ -348,9 +346,6 @@ export function Chat({
       </div>
 
       <div className="pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]">
-        <p className="mb-3 text-center text-[13px] leading-relaxed text-foreground/85">
-          Suas conversas ficam salvas na sua conta. Mensagens e anexos são processados pelo OpenRouter; evite compartilhar informações sensíveis.
-        </p>
         {limitReached && (
           <p
             role="status"
