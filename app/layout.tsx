@@ -1,46 +1,47 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Geist, Instrument_Serif } from 'next/font/google'
+import { Backdrop } from '@/components/caprion/backdrop'
 import './globals.css'
 
+const sans = Geist({ subsets: ['latin'], variable: '--font-sans-body' })
+const display = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+})
+
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+  metadataBase: new URL('https://caprion.site'),
+  title: 'Caprion — conversas abertas, respostas diretas',
+  description:
+    'Converse com uma IA em português para explorar ideias, temas complexos e perguntas sem julgamentos automáticos, com franqueza e contexto.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: 'https://caprion.site',
+    siteName: 'Caprion',
+    locale: 'pt_BR',
+    title: 'Caprion — conversas abertas, respostas diretas',
+    description:
+      'Uma IA em português para explorar ideias e temas complexos sem julgamentos automáticos, com respostas francas e contexto.'
   },
+  icons: { icon: '/icon.png', apple: '/apple-icon.png' },
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'dark',
+  themeColor: '#0a1c2b',
 }
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
+    <html lang="pt-BR" className={`${sans.variable} ${display.variable}`}>
+      <body>
+        <Backdrop />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
