@@ -1,10 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { AlertTriangle, Check, Infinity as InfinityIcon, LoaderCircle } from 'lucide-react'
-import { PixPaymentPanel } from '@/components/caprion/pix-payment-panel'
 import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
 type CheckoutState = {
@@ -81,11 +81,17 @@ function formatDate(value: string | null) {
 }
 
 export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const router = useRouter()
   const requestKey = useRef<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [requestError, setRequestError] = useState<{ planId: 'pro' | 'lifetime'; message: string } | null>(null)
+  const previousCheckoutId = useRef<string | null>(null)
+  const [requestError, setRequestError] = useState<{
+    planId: 'pro' | 'lifetime'
+    message: string
+    loginHref?: string
+  } | null>(null)
   const { data, isLoading, mutate } = useSWR<CheckoutState>(
     isAuthenticated ? '/api/payments/checkout' : null,
     fetchCheckoutState,
@@ -94,6 +100,22 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
       refreshInterval: (latestState) => latestState?.checkout?.status === 'pending' ? 5_000 : 0,
     },
   )
+
+  useEffect(() => {
+    if (data?.checkout) {
+      previousCheckoutId.current = data.checkout.id
+      router.replace('/pagamento')
+      return
+    }
+    if (!data || !previousCheckoutId.current) return
+
+    previousCheckoutId.current = null
+    setNotice(
+      data.entitlement
+        ? 'Pagamento confirmado. Seu plano já está ativo.'
+        : 'Este Pix expirou ou foi encerrado. Você pode gerar uma nova cobrança.',
+    )
+  }, [data, router])
 
   async function createPixCharge(planId: 'pro' | 'lifetime') {
     if (!isAuthenticated || isSubmitting || data?.checkout || data?.entitlement?.plan === 'lifetime') return
@@ -112,29 +134,44 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
         body: JSON.stringify({ plan: planId, idempotencyKey: requestKey.current }),
       })
       const result = await response.json().catch(() => null) as
-        | (CheckoutState & { error?: string })
+        | (CheckoutState & { error?: string; code?: string; retryAfterSeconds?: number })
         | null
 
+      if (response.status === 401 || result?.code === 'AUTH_REQUIRED') {
+        setRequestError({
+          planId,
+          message: 'Sua sessão expirou. Entre novamente para continuar.',
+          loginHref: '/login?next=%2Fplanos',
+        })
+        return
+      }
       if (response.status === 409) {
         await mutate()
         setNotice(result?.error ?? 'Confira o estado atual do seu plano.')
         return
       }
       if (!response.ok || !result) {
-        setRequestError({
-          planId,
-          message: result?.error ?? 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.',
-        })
+        const retryAfter = Number(response.headers.get('Retry-After')) || result?.retryAfterSeconds
+        const message = response.status === 429 || result?.code === 'PROVIDER_RATE_LIMIT'
+          ? `O serviço de Pix está ocupado. Tente novamente em ${Math.max(1, retryAfter ?? 60)} segundos.`
+          : result?.code === 'PROVIDER_AUTH'
+            ? 'O pagamento está temporariamente indisponível. Nossa equipe foi notificada.'
+            : result?.code === 'PROVIDER_UNAVAILABLE' || result?.code === 'PROVIDER_TIMEOUT'
+              ? 'O serviço de Pix está temporariamente indisponível. Tente novamente em alguns minutos.'
+              : result?.code === 'PIX_RESPONSE_INVALID'
+                ? 'Não foi possível preparar o código Pix. Não pague um código diferente; tente novamente em instantes.'
+                : result?.error ?? 'Não foi possível gerar o Pix. Tente novamente em instantes.'
+        setRequestError({ planId, message })
         return
       }
 
       requestKey.current = null
       await mutate(result, { revalidate: false })
-      setNotice('Pix gerado. O acesso é liberado após a confirmação do pagamento.')
+      router.push('/pagamento')
     } catch {
       setRequestError({
         planId,
-        message: 'Não conseguimos gerar o Pix agora. Tente novamente em instantes.',
+        message: 'Não foi possível conectar ao serviço de pagamento. Verifique sua conexão e tente novamente.',
       })
     } finally {
       setIsSubmitting(false)
@@ -235,7 +272,12 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200/25 bg-red-950/35 px-4 py-3 text-left text-[13px] leading-relaxed text-red-100"
                 >
                   <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-red-200" />
-                  <p>{requestError.message}</p>
+                  <p>
+                    {requestError.message}
+                    {requestError.loginHref && (
+                      <> {' '}<Link href={requestError.loginHref} className="font-medium underline underline-offset-4">Entrar novamente</Link></>
+                    )}
+                  </p>
                 </div>
               )}
               {isPaid && data?.entitlement?.plan === plan.id && (
@@ -243,14 +285,17 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   {isLifetime ? 'Seu acesso permanente está ativo.' : `Seu Pro está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
                 </p>
               )}
-              {matchingCheckout && data?.checkout && <PixPaymentPanel payment={data.checkout} planName={isLifetime ? 'Vitalício' : 'Pro'} />}
-              {matchingCheckout && notice && <p role="status" className="mt-3 text-center text-sm text-sun">{notice}</p>}
             </article>
           )
         })}
       </div>
-      <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground/75">
-        Valores em reais. O plano Pro dura 30 dias; o Vitalício é pagamento único e não expira. O acesso pago é ativado depois da confirmação do Pix pelo provedor.
+      {notice && !data?.checkout && (
+        <p role="status" className="mx-auto mt-4 max-w-3xl text-center text-sm leading-relaxed text-sun">
+          {notice}
+        </p>
+      )}
+      <p className="mx-auto mt-6 max-w-3xl text-center text-sm leading-relaxed text-foreground/85">
+        Valores em reais. O plano Pro dura 30 dias; o Vitalício é pagamento único e não expira. O acesso pago é liberado após a confirmação do Pix.
       </p>
     </div>
   )

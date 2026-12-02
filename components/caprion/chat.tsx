@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUp, Menu, Plus, Square } from 'lucide-react'
+import { ArrowUp, Menu, Plus, RotateCcw, Square } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
@@ -8,7 +8,13 @@ import { type ChatMessage, sendToCaprion } from '@/lib/chat-handler'
 import { ChatAttachments, type PendingAttachment } from './chat-attachments'
 import { ChatSidebar, type ConversationSummary } from './chat-sidebar'
 import { FREE_MESSAGE_LIMIT } from '@/lib/plans'
-import { Logo, Mark } from './logo'
+import { Logo } from './logo'
+
+type FailedChatRequest = {
+  messageId: string
+  text: string
+  attachments: PendingAttachment[]
+}
 
 const SUGGESTIONS = [
   'Vale a pena largar a faculdade para empreender?',
@@ -61,6 +67,7 @@ export function Chat({
   const [attachmentError, setAttachmentError] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
+  const [failedRequest, setFailedRequest] = useState<FailedChatRequest | null>(null)
   const [input, setInput] = useState('')
   const [hello, setHello] = useState('Olá.')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -141,26 +148,37 @@ export function Chat({
     setPendingAttachments((current) => [...current, ...additions])
   }
 
-  async function submit(text: string, attachments = pendingAttachments) {
+  async function submit(
+    text: string,
+    attachments = pendingAttachments,
+    retryMessageId?: string,
+  ) {
     const value = text.trim()
     if ((!value && attachments.length === 0) || busy || limitReached) return
 
-    const message: ChatMessage = {
+    const previousMessage = retryMessageId
+      ? messages.find((item) => item.id === retryMessageId && item.role === 'user')
+      : undefined
+    if (retryMessageId && !previousMessage) return
+
+    const message: ChatMessage = previousMessage ?? {
       id: crypto.randomUUID(),
       role: 'user',
       text: value,
       attachments: attachments.map(({ id, file, type }) => ({ id, name: file.name, type })),
     }
-    const history = [...messages, message]
+    const history = previousMessage ? messages : [...messages, message]
     if (!conversationIdRef.current) {
       conversationIdRef.current = crypto.randomUUID()
       window.history.replaceState(null, '', `/chat?c=${conversationIdRef.current}`)
     }
     const conversationId = conversationIdRef.current
+    const answer: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: '' }
     setMessages(history)
-    persist(conversationId, history)
-    setInput('')
+    if (!previousMessage) persist(conversationId, history)
+    setInput((current) => current === value ? '' : current)
     setFailed('')
+    setFailedRequest(null)
     setAttachmentError('')
     setBusy(true)
     if (areaRef.current) areaRef.current.style.height = 'auto'
@@ -175,25 +193,32 @@ export function Chat({
           dataUrl: await readAsDataUrl(file),
         })),
       )
-      const requestHistory = [
-        ...messages,
-        { ...message, attachments: outgoingAttachments },
-      ]
-      const reply = await sendToCaprion(requestHistory, controller.signal)
+      const requestHistory = history.map((item) =>
+        item.id === message.id ? { ...message, attachments: outgoingAttachments } : item,
+      )
+      const reply = await sendToCaprion(requestHistory, controller.signal, (streamedText) => {
+        setMessages([...history, { ...answer, text: streamedText }])
+      })
+      const finalMessages = [...history, { ...answer, text: reply }]
       setPendingAttachments((current) =>
         current.filter((item) => !attachments.some(({ id }) => id === item.id)),
       )
-      if (reply) {
-        const answer: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', text: reply }
-        setMessages([...history, answer])
-        persist(conversationId, [...history, answer])
-      }
+      setMessages(finalMessages)
+      persist(conversationId, finalMessages)
+      setFailedRequest(null)
+      setInput((current) => current === value ? '' : current)
     } catch (error) {
-      if (!controller.signal.aborted) {
-        setFailed(error instanceof Error ? error.message : 'Não foi possível responder agora.')
-      }
+      setMessages(history)
+      setFailed(
+        controller.signal.aborted
+          ? 'A resposta foi interrompida. Tente novamente quando quiser.'
+          : error instanceof Error ? error.message : 'Não foi possível responder agora.',
+      )
+      setFailedRequest({ messageId: message.id, text: value, attachments })
+      setInput((current) => current || value)
     } finally {
       setBusy(false)
+      if (abortRef.current === controller) abortRef.current = null
     }
   }
 
@@ -206,6 +231,11 @@ export function Chat({
     abortRef.current?.abort()
   }
 
+  function retryFailedRequest() {
+    if (!failedRequest) return
+    void submit(failedRequest.text, failedRequest.attachments, failedRequest.messageId)
+  }
+
   function reset() {
     stop()
     conversationIdRef.current = null
@@ -215,6 +245,7 @@ export function Chat({
     setPendingAttachments([])
     setAttachmentError('')
     setFailed('')
+    setFailedRequest(null)
   }
 
   function removeConversation(id: string) {
@@ -312,7 +343,6 @@ export function Chat({
               }
               return (
                 <div key={m.id} className="rise flex gap-4">
-                  <Mark className="mt-1.5 w-7 shrink-0 opacity-90" />
                   <div className="glass-deep min-w-0 flex-1 rounded-3xl rounded-tl-lg px-6 py-5 text-[15px] leading-[1.75] [&_a]:text-sun [&_a]:underline [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-black/30 [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
                     <ReactMarkdown>{m.text}</ReactMarkdown>
                   </div>
@@ -320,8 +350,7 @@ export function Chat({
               )
             })}
             {busy && (
-              <div className="flex items-center gap-4" role="status">
-                <Mark className="w-7 shrink-0 opacity-90" />
+              <div className="flex items-center" role="status">
                 <span className="sr-only">Caprion está pensando</span>
                 <div className="flex gap-1.5" aria-hidden>
                   {[0, 1, 2].map((i) => (
@@ -338,9 +367,19 @@ export function Chat({
               </div>
             )}
             {failed && (
-              <p className="text-center text-sm text-red-200/90" role="alert">
-                {failed}
-              </p>
+              <div className="flex flex-col items-center gap-2 text-center" role="alert">
+                <p className="text-sm text-red-200/90">{failed}</p>
+                {failedRequest && (
+                  <button
+                    type="button"
+                    onClick={retryFailedRequest}
+                    className="inline-flex items-center gap-2 text-sm text-sun underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun"
+                  >
+                    <RotateCcw aria-hidden="true" className="size-3.5" />
+                    Tentar de novo
+                  </button>
+                )}
+              </div>
             )}
             <div ref={endRef} />
           </div>
@@ -348,9 +387,6 @@ export function Chat({
       </div>
 
       <div className="pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]">
-        <p className="mb-3 text-center text-[13px] leading-relaxed text-foreground/85">
-          Suas conversas ficam salvas na sua conta. Mensagens e anexos são processados pelo OpenRouter; evite compartilhar informações sensíveis.
-        </p>
         {limitReached && (
           <p
             role="status"
@@ -360,7 +396,7 @@ export function Chat({
               Você usou as {messageLimit} mensagens desta conversa.
             </span>
             <Link href="/planos" className="text-sun underline underline-offset-4">
-              Ver planos
+              Assinar um plano
             </Link>
           </p>
         )}
@@ -410,7 +446,15 @@ export function Chat({
                   e.keyCode !== 229
                 ) {
                   e.preventDefault()
-                  submit(input)
+            const retry = failedRequest && input.trim() === failedRequest.text.trim()
+              ? failedRequest
+              : null
+            submit(
+              retry?.text ?? input,
+              retry?.attachments ?? pendingAttachments,
+              retry?.messageId,
+            )
+
                 }
               }}
               className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
