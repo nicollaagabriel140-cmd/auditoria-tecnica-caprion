@@ -461,7 +461,7 @@ export function Chat({
 
                 }
               }}
-              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
+              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
             />
             {busy ? (
               <button
