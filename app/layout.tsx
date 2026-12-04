@@ -51,7 +51,10 @@ export const metadata: Metadata = {
       'max-image-preview': 'large',
     },
   },
-  icons: { icon: '/icon.png', apple: '/apple-icon.png' },
+  icons: {
+    icon: [{ url: '/caprion-favicon.png', type: 'image/png', sizes: '192x192' }],
+    apple: [{ url: '/caprion-apple-icon.png', type: 'image/png', sizes: '180x180' }],
+  },
 }
 
 export const viewport: Viewport = {
