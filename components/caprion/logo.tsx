@@ -26,12 +26,12 @@ export function Logo({
     <Link
       href={href}
       aria-label="Caprion"
-      className={cn('inline-flex items-center gap-3', className)}
+      className={cn('inline-flex items-center gap-[9px] text-foreground', className)}
     >
-      <span className="font-display text-[1.7rem] leading-none tracking-[0.02em]">
-        Caprion
+      <Mark className={cn('w-[37px]', markClassName)} />
+      <span className="font-sans text-xl leading-none font-semibold tracking-[-0.05em]">
+        caprion<span className="text-sun">.</span>
       </span>
-      <Mark className={markClassName} />
     </Link>
   )
 }

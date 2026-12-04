@@ -98,7 +98,7 @@ export function PaymentCheckout() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Seu plano {data.entitlement.plan === LIFETIME_PLAN.id ? 'Vitalício' : 'Pro'} está ativo. Você já pode continuar usando o Caprion.
             </p>
-            <Link href="/chat" className="mt-7 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#0a1c2b] transition-colors hover:bg-white">
+            <Link href="/chat" className="mt-7 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#111215] transition-colors hover:bg-white">
               Ir para o chat
             </Link>
           </div>
@@ -116,7 +116,7 @@ export function PaymentCheckout() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Escolha um plano para gerar sua cobrança Pix. Se o pagamento expirou, você pode iniciar uma nova cobrança.
             </p>
-            <Link href="/planos" className="mt-6 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#0a1c2b] transition-colors hover:bg-white">
+            <Link href="/planos" className="mt-6 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#111215] transition-colors hover:bg-white">
               Ver planos
             </Link>
           </div>

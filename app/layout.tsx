@@ -52,14 +52,17 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [{ url: '/caprion-favicon.png', type: 'image/png', sizes: '192x192' }],
+    icon: [
+      { url: '/favicon.ico', type: 'image/x-icon', sizes: 'any' },
+      { url: '/caprion-favicon.png', type: 'image/png', sizes: '192x192' },
+    ],
     apple: [{ url: '/caprion-apple-icon.png', type: 'image/png', sizes: '180x180' }],
   },
 }
 
 export const viewport: Viewport = {
   colorScheme: 'dark',
-  themeColor: '#0a1c2b',
+  themeColor: '#0d0e10',
 }
 
 export default function RootLayout({

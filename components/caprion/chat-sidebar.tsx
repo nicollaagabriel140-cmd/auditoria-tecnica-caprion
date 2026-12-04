@@ -54,7 +54,7 @@ export function ChatSidebar({
         tabIndex={-1}
         aria-label="Fechar menu"
         onClick={onClose}
-        className={`absolute inset-0 bg-[#06141f]/85 backdrop-blur-md transition-opacity duration-300 ${
+        className={`absolute inset-0 bg-[#0d0e10]/85 backdrop-blur-md transition-opacity duration-300 ${
           open ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -183,7 +183,7 @@ export function ChatSidebar({
         <div className="mt-auto flex flex-col gap-5">
           <Link
             href="/planos"
-            className="flex items-center justify-center gap-2.5 rounded-full bg-[#f7efe4] py-3 text-sm font-medium text-[#0a1c2b] transition-transform hover:scale-[1.02]"
+            className="flex items-center justify-center gap-2.5 rounded-full bg-[#f7efe4] py-3 text-sm font-medium text-[#111215] transition-transform hover:scale-[1.02]"
           >
             <ArrowRight className="size-4" aria-hidden="true" />
             Assinar um plano

@@ -58,10 +58,10 @@ export function PasswordResetForm({
         </p>
         <Link
           href={loginHref}
-          className="group mt-8 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#0a1c2b] transition-colors hover:bg-white"
+          className="group mt-8 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#111215] transition-colors hover:bg-white"
         >
           Ir para o login
-          <span className="grid size-10 place-items-center rounded-full bg-[#0a1c2b] text-[#f7efe4]">
+          <span className="grid size-10 place-items-center rounded-full bg-[#111215] text-[#f7efe4]">
             <ArrowRight aria-hidden="true" className="size-4" />
           </span>
         </Link>
@@ -129,10 +129,10 @@ export function PasswordResetForm({
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="group mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#0a1c2b] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
+          className="group mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#111215] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
         >
           {isSubmitting ? 'Atualizando…' : 'Atualizar senha'}
-          <span className="grid size-10 place-items-center rounded-full bg-[#0a1c2b] text-[#f7efe4]">
+          <span className="grid size-10 place-items-center rounded-full bg-[#111215] text-[#f7efe4]">
             <ArrowRight aria-hidden="true" className="size-4" />
           </span>
         </button>

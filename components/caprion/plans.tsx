@@ -200,7 +200,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               className="rise plan-card relative flex flex-col rounded-[1.75rem] p-6 sm:p-7"
             >
               {plan.featured && (
-                <span className="absolute -top-3 left-6 rounded-full bg-sun px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#0a1c2b] uppercase">Acesso permanente</span>
+                <span className="absolute -top-3 left-6 rounded-full bg-sun px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#111215] uppercase">Acesso permanente</span>
               )}
               <div className="flex items-start justify-between gap-3 pt-2">
                 <div>
@@ -236,7 +236,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   Acessar o chat grátis
                 </Link>
               ) : !isAuthenticated ? (
-                <Link href="/login?next=%2Fplanos" className={`mt-7 rounded-full py-3.5 text-center text-sm font-medium transition-colors ${plan.featured ? 'bg-[#f7efe4] text-[#0a1c2b] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}>
+                <Link href="/login?next=%2Fplanos" className={`mt-7 rounded-full py-3.5 text-center text-sm font-medium transition-colors ${plan.featured ? 'bg-[#f7efe4] text-[#111215] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}>
                   Entrar ou criar conta
                 </Link>
               ) : (
@@ -244,7 +244,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                   type="button"
                   onClick={() => createPixCharge(plan.id as 'pro' | 'lifetime')}
                   disabled={buttonDisabled}
-                  className={`mt-7 flex items-center justify-center gap-2 rounded-full py-3.5 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${plan.featured ? 'bg-[#f7efe4] text-[#0a1c2b] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}
+                  className={`mt-7 flex items-center justify-center gap-2 rounded-full py-3.5 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${plan.featured ? 'bg-[#f7efe4] text-[#111215] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}
                 >
                   {matchingCheckout
                     ? 'Pix gerado abaixo'
@@ -266,7 +266,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               {matchingCheckout && (
                 <Link
                   href="/pagamento"
-                  className="mt-3 rounded-full bg-sun px-4 py-3.5 text-center text-sm font-semibold text-[#0a1c2b] transition-colors hover:bg-[#f7efe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
+                  className="mt-3 rounded-full bg-sun px-4 py-3.5 text-center text-sm font-semibold text-[#111215] transition-colors hover:bg-[#f7efe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
                 >
                   Continuar pagamento Pix
                 </Link>
