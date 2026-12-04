@@ -42,6 +42,15 @@ export const metadata: Metadata = {
       'Caprion é uma IA sem censura para explorar ideias, conversar com contexto e pensar livremente.',
     images: [{ url: '/og-image.png', alt: 'Logotipo branco da Caprion sobre fundo preto' }],
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+    },
+  },
   icons: { icon: '/icon.png', apple: '/apple-icon.png' },
 }
 
