@@ -17,7 +17,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
   const redirectTo = next?.startsWith('/') && !next.startsWith('//') ? next : '/planos'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-5 py-6 sm:px-10 sm:py-9">
+    <main className="preview-reset mx-auto flex min-h-dvh w-full flex-col">
       <header className="flex items-center justify-between">
         <Logo />
         <Link

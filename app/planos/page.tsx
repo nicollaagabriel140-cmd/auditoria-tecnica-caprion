@@ -16,7 +16,7 @@ export default async function PlanosPage() {
   const { data: session } = await auth.getSession()
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-6xl px-5 py-6 sm:px-10 sm:py-9">
+    <main className="preview-marketing plans-page mx-auto min-h-dvh w-full px-5 py-6 sm:px-10 sm:py-9">
       <header className="flex items-center justify-between">
         <Logo />
         <Link

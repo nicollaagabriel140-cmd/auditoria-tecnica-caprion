@@ -53,7 +53,7 @@ export function PaymentCheckout() {
   const planName = isLifetime ? 'Vitalício' : 'Pro'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-6 sm:px-10 sm:py-9">
+    <main className="preview-payment mx-auto flex min-h-dvh w-full flex-col px-5 py-6 sm:px-10 sm:py-9">
       <header className="flex items-center justify-between">
         <Logo />
         <Link href="/planos" className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -61,14 +61,14 @@ export function PaymentCheckout() {
         </Link>
       </header>
 
-      <section className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-12">
+      <section className="payment-shell mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-12">
         {isLoading ? (
           <div role="status" className="flex flex-col items-center gap-3 py-16 text-center">
             <LoaderCircle aria-hidden="true" className="size-7 animate-spin text-sun" />
             <p className="text-sm text-muted-foreground">Carregando seu pagamento…</p>
           </div>
         ) : checkout ? (
-          <div className="rounded-[2rem] border border-white/10 bg-black/20 p-6 sm:p-9">
+          <div className="payment-card rounded-[2rem] border border-white/10 bg-black/20 p-6 sm:p-9">
             <div className="text-center">
               <p className="mb-3 text-xs tracking-[0.24em] text-sun uppercase">Pagamento seguro via Pix</p>
               <h1 className="font-display text-5xl leading-none">Finalize sua assinatura</h1>
@@ -98,7 +98,7 @@ export function PaymentCheckout() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Seu plano {data.entitlement.plan === LIFETIME_PLAN.id ? 'Vitalício' : 'Pro'} está ativo. Você já pode continuar usando o Caprion.
             </p>
-            <Link href="/chat" className="mt-7 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#111215] transition-colors hover:bg-white">
+            <Link href="/chat" className="mt-7 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-white">
               Ir para o chat
             </Link>
           </div>
@@ -116,7 +116,7 @@ export function PaymentCheckout() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Escolha um plano para gerar sua cobrança Pix. Se o pagamento expirou, você pode iniciar uma nova cobrança.
             </p>
-            <Link href="/planos" className="mt-6 inline-flex rounded-full bg-[#f7efe4] px-6 py-3 text-sm font-medium text-[#111215] transition-colors hover:bg-white">
+            <Link href="/planos" className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-white">
               Ver planos
             </Link>
           </div>

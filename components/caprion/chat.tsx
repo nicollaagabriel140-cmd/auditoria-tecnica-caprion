@@ -259,7 +259,7 @@ export function Chat({
   }
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-4xl flex-col overflow-x-hidden px-4 sm:px-8">
+    <div className="preview-chat mx-auto flex h-[100dvh] w-full max-w-4xl flex-col overflow-x-hidden px-4 sm:px-8">
       <header className="flex items-center justify-between py-5">
         <div className="flex items-center gap-3">
           <button
@@ -316,7 +316,7 @@ export function Chat({
                   <button
                     type="button"
                     onClick={() => submit(s)}
-                    className="chat-suggestion w-full rounded-2xl px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:border-white/30 hover:bg-[#252628]/80"
+                    className="chat-suggestion w-full rounded-lg px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:border-white/25 hover:bg-white/5"
                   >
                     {s}
                   </button>
@@ -461,7 +461,7 @@ export function Chat({
 
                 }
               }}
-              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 pt-3 pb-1 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
+              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
             />
             {busy ? (
               <button
@@ -477,7 +477,7 @@ export function Chat({
                 type="submit"
                 disabled={(!input.trim() && pendingAttachments.length === 0) || limitReached}
                 aria-label="Enviar"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f7efe4] text-[#111215] transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
               >
                 <ArrowUp className="size-4" />
               </button>

@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const initialMode = mode === 'criar' ? 'criar' : 'entrar'
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-5 py-6 sm:px-10 sm:py-9">
+    <main className="preview-login mx-auto flex min-h-dvh w-full flex-col">
       <header className="flex items-center justify-between">
         <Logo />
         <a
@@ -29,8 +29,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </a>
       </header>
 
-      <div className="flex flex-1 items-center justify-center gap-16 py-10 lg:justify-between">
-        <section className="rise hidden max-w-xl lg:block">
+      <div className="login-layout flex flex-1 items-center justify-center gap-16 py-10 lg:justify-between">
+        <section className="login-message rise hidden max-w-xl lg:block">
           <p className="mb-6 text-xs tracking-[0.28em] text-sun uppercase">
             Acesso ao Caprion
           </p>
