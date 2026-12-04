@@ -160,7 +160,7 @@ export function LoginForm({
   }
 
   return (
-    <div className="glass rise w-full max-w-[26rem] rounded-[2rem] p-7 sm:p-9">
+      <div className="login-panel glass rise w-full max-w-[32rem] rounded-[2rem] p-7 sm:p-9">
       {step === 'access' ? (
         <>
           <div
@@ -190,13 +190,13 @@ export function LoginForm({
       </div>
 
       <h1 className="font-display text-4xl leading-[1.05] text-balance">
-        {isSignup ? 'Comece com ' : 'Bem-vindo de '}
-        <em className="text-sun">{isSignup ? 'calma.' : 'volta.'}</em>
+        {isSignup ? 'Crie sua conta na ' : 'Entre na '}
+        <em className="text-sun">Caprion.</em>
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {isSignup
-          ? 'Crie sua conta para acompanhar seu plano e os pagamentos.'
-          : 'Entre na sua conta para continuar no Caprion.'}
+          ? 'Crie seu espaço e continue explorando.'
+          : 'Acesse seu espaço para continuar explorando.'}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
@@ -219,7 +219,7 @@ export function LoginForm({
             type="email"
             autoComplete="email"
             required
-            placeholder="voce@exemplo.com"
+            placeholder="seu@email.com"
             value={email}
             onChange={(event) => setEmail(event.currentTarget.value)}
             className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
@@ -234,7 +234,7 @@ export function LoginForm({
               autoComplete={isSignup ? 'new-password' : 'current-password'}
               required
               minLength={8}
-              placeholder="Mínimo de 8 caracteres"
+              placeholder="Sua senha"
               className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
             />
             <button

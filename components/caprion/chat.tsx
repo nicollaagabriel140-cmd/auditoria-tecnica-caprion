@@ -73,7 +73,7 @@ export function Chat({
   const [failedRequest, setFailedRequest] = useState<FailedChatRequest | null>(null)
   const [input, setInput] = useState('')
   const [hello, setHello] = useState('Olá.')
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(true)
   const endRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)

@@ -1,5 +1,6 @@
-/* Caprion preview compatibility layer — visual language from Caprion—pré-visualização_1.html */
-.preview-marketing,.preview-login,.preview-chat{background:#0d0e10;color:#f3f1ee;min-height:100dvh}
+/* Caprion preview compatibility layer — visual language from the supplied reference screens. */
+.preview-marketing,.preview-login,.preview-chat{position:relative;background:#080909 url('/caprion-waves.svg') center/cover fixed;color:#f3f1ee;min-height:100dvh}
+.preview-marketing>* ,.preview-login>* ,.preview-chat>*{position:relative;z-index:1}
 .preview-marketing a,.preview-login a{color:inherit;text-decoration:none}
 .preview-marketing .site-header,.preview-home .site-header{width:min(100% - 96px,1392px);height:82px;margin:auto;padding:0;border-bottom:1px solid rgba(255,255,255,.1)}
 .preview-marketing .site-header nav a,.preview-home .site-header nav a{font-size:13px;color:#a9a8a6;transition:color .2s}
@@ -7,17 +8,17 @@
 .preview-marketing .plans-intro{max-width:none;padding:76px 24px 48px}
 .preview-marketing .plans-intro h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(50px,5vw,72px);font-weight:400;letter-spacing:-.06em;margin:21px 0 18px}
 .preview-marketing .plans-intro p{color:#a4a39f;font-size:14px;line-height:1.6}
-.preview-marketing .plan-card{padding:25px;min-height:472px;border-radius:11px;background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(20px)}
+.preview-marketing .plan-card{padding:25px;min-height:428px;border-radius:11px;background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(20px)}
 .preview-marketing .plan-card:has(> span){border-color:rgba(212,198,177,.42);background:linear-gradient(155deg,rgba(177,161,140,.17),rgba(255,255,255,.035))}
 .preview-marketing .plan-card h3{font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:400;letter-spacing:-.03em}
 .preview-marketing .plan-card button,.preview-marketing .plan-card a{border-radius:6px!important;min-height:46px}
-.preview-login{padding:0 6%;background:linear-gradient(90deg,rgba(13,14,16,.96),rgba(13,14,16,.76) 52%,rgba(13,14,16,.63)),#0d0e10}
+.preview-login{padding:0 4.7%;background-color:#080909}
 .preview-login>header{height:82px;display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.1)}
-.preview-login .login-layout{display:grid;grid-template-columns:1fr 430px;align-items:center;gap:8%;width:min(100%,1100px);min-height:calc(100dvh - 82px);margin:auto;padding:55px 0}
+.preview-login .login-layout{display:grid;grid-template-columns:minmax(0,1fr) 512px;align-items:center;gap:7%;width:min(100%,1260px);min-height:calc(100dvh - 82px);margin:auto;padding:55px 0}
 .preview-login .login-message{display:block;max-width:620px}
-.preview-login .login-message h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(49px,5.2vw,75px);letter-spacing:-.06em;line-height:1.02;margin:27px 0 23px}
+.preview-login .login-message h2{font-family:Arial,Helvetica,sans-serif;font-weight:300;font-size:clamp(49px,5.2vw,75px);letter-spacing:-.055em;line-height:1.02;margin:27px 0 23px}
 .preview-login .login-message p{color:#aaa9a5;font-size:14px;line-height:1.6}
-.preview-login .login-panel{padding:34px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(24,25,27,.72);backdrop-filter:blur(25px);box-shadow:0 24px 65px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.06)}
+.preview-login .login-panel{padding:34px;border:1px solid rgba(255,255,255,.2);border-radius:20px;background:rgba(24,25,27,.72);backdrop-filter:blur(25px);box-shadow:0 24px 65px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.06)}
 .preview-login .login-panel h1{font-family:Georgia,serif;font-weight:400;font-size:34px;letter-spacing:-.04em;margin:18px 0 10px}
 .preview-login .login-panel form{display:flex;flex-direction:column;margin-top:27px;gap:0}
 .preview-login .login-panel label{color:#d6d3cd;font-size:12px;margin-bottom:8px}
@@ -34,9 +35,22 @@
 .preview-payment .payment-card{padding:32px;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:rgba(255,255,255,.04);backdrop-filter:blur(14px);text-align:center}
 .preview-payment h1{font-family:Georgia,serif;font-weight:300;font-size:clamp(40px,4.4vw,60px);letter-spacing:-.035em;line-height:1.1}
 .preview-payment .payment-card textarea{border-radius:6px;background:rgba(255,255,255,.04)}
-.preview-chat{display:flex;height:100dvh;overflow:hidden;background:#0d0e10}
-.preview-chat>div:first-child{max-width:none;margin:0;padding:0;width:100%}
+.preview-chat{display:flex;height:100dvh;overflow:hidden;background-color:#080909}
+.preview-chat>div:first-child{max-width:none;margin:0;padding-left:calc(278px + 8vw);padding-right:8vw;width:100%}
 .preview-chat header{height:70px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.075);background:#111214}
 .preview-chat .chat-suggestion{border-radius:6px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11)}
 .preview-chat form{border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.11)}
 @media(max-width:800px){.preview-login{padding:0 24px}.preview-login .login-layout{display:flex;flex-direction:column;justify-content:center;gap:28px}.preview-login .login-message{display:none}.preview-marketing .site-header,.preview-home .site-header{width:calc(100% - 48px)}.preview-payment .payment-shell{width:calc(100% - 48px);display:flex;flex-direction:column}.preview-payment .payment-shell>*{width:100%}}
+@media(min-width:801px){.preview-chat>header{margin-left:278px}.preview-chat form{border-radius:28px}.preview-chat .scroll-soft{padding-top:2vh}.preview-chat .chat-suggestion{border-radius:999px}}
+@media(min-width:801px){
+  .preview-chat>.scroll-soft,.preview-chat>div:last-child{margin-left:278px}
+  .preview-chat>div[aria-hidden]{inset:0;z-index:10;pointer-events:none}
+  .preview-chat>div[aria-hidden]>.glass-deep{inset:0 auto 0 0;width:278px;padding:28px 24px;border-radius:0;border:0;border-right:1px solid rgba(255,255,255,.12);background:rgba(8,9,9,.94);backdrop-filter:blur(18px);pointer-events:auto;transform:none!important}
+  .preview-chat>div[aria-hidden]>button{display:none}
+  .preview-chat>div[aria-hidden] .mobile-close,.preview-chat>div[aria-hidden] .glass-deep>div:first-child+button{display:none}
+  .preview-chat>div[aria-hidden] .glass-deep>div:first-child{justify-content:flex-start}
+  .preview-chat>div[aria-hidden] .glass-deep>div:first-child .mobile-close{display:none}
+  .preview-chat>div[aria-hidden] .glass-deep>a:first-of-type{margin-top:34px}
+  .preview-chat>div[aria-hidden] .glass-deep>section:nth-of-type(1){display:none}
+  .preview-chat>div[aria-hidden] .glass-deep>section:nth-of-type(2){margin-top:28px}
+}

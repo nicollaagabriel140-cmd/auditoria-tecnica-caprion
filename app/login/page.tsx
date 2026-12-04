@@ -25,20 +25,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           href="/planos"
           className="text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
-          Ver planos
+          ← Voltar ao início
         </a>
       </header>
 
       <div className="login-layout flex flex-1 items-center justify-center gap-16 py-10 lg:justify-between">
         <section className="login-message rise hidden max-w-xl lg:block">
-          <p className="mb-6 text-xs tracking-[0.28em] text-sun uppercase">
-            Acesso ao Caprion
-          </p>
           <h2 className="font-display text-[5.5rem] leading-[0.95] text-balance">
-            Uma conversa <em className="text-sun">aberta</em>, sem rodeios.
+            As ideias não precisam de <em className="text-sun">limites.</em>
           </h2>
           <p className="mt-8 max-w-md text-lg leading-relaxed text-muted-foreground">
-            Perguntas difíceis, novas ideias e respostas diretas. Entre ou crie uma conta para conversar com o Caprion.
+            Uma nova perspectiva está a uma conversa de distância.
           </p>
         </section>
         <LoginForm redirectTo={redirectTo} initialMode={initialMode} />
