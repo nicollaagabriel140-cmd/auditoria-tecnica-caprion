@@ -14,18 +14,33 @@ const display = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://caprion.site'),
-  title: 'Caprion — Conversas com contexto',
+  title: 'Caprion - IA sem censura.',
   description:
-    'Um espaço em português para explorar perguntas, desenvolver ideias e organizar decisões. Planos transparentes e pagamentos via Pix.',
+    'Caprion é uma IA sem censura para explorar ideias, conversar com contexto e pensar livremente.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
-    url: 'https://caprion.site',
+    url: 'https://caprion.site/',
     siteName: 'Caprion',
     locale: 'pt_BR',
-    title: 'Caprion — Conversas com contexto',
+    title: 'Caprion - IA sem censura.',
     description:
-      'Um espaço em português para explorar perguntas, desenvolver ideias e organizar decisões. Conheça os planos, o modelo e as proteções do serviço.'
+      'Caprion é uma IA sem censura para explorar ideias, conversar com contexto e pensar livremente.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Logotipo branco da Caprion sobre fundo preto',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Caprion - IA sem censura.',
+    description:
+      'Caprion é uma IA sem censura para explorar ideias, conversar com contexto e pensar livremente.',
+    images: [{ url: '/og-image.png', alt: 'Logotipo branco da Caprion sobre fundo preto' }],
   },
   icons: { icon: '/icon.png', apple: '/apple-icon.png' },
 }
