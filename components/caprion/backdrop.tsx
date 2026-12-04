@@ -1,4 +1,12 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+
 export function Backdrop() {
+  const pathname = usePathname()
+
+  if (pathname === '/') return null
+
   return (
     <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden bg-background">
       {/* eslint-disable-next-line @next/next/no-img-element */}
