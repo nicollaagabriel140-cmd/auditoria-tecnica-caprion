@@ -131,8 +131,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
   }, [data, router])
 
   async function createPixCharge(planId: 'pro' | 'lifetime') {
-    if (!isAuthenticated || isSubmitting || data?.checkout || data?.entitlement?.plan === 'lifetime') return
-    if (planId === 'pro' && data?.entitlement) return
+    if (!isAuthenticated || isSubmitting) return
 
     setIsSubmitting(true)
     setSubmittingPlan(planId)
@@ -198,13 +197,9 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
         {plans.map((plan) => {
           const price = splitPrice(plan.priceCents)
           const isLifetime = plan.id === 'lifetime'
-          const matchingCheckout = data?.checkout?.plan === plan.id
-          const hasActivePlan = Boolean(data?.entitlement)
           const isActive = data?.entitlement?.plan === plan.id
           const activeUntil = isActive ? formatDate(data?.entitlement?.expiresAt ?? null) : null
-          const buttonDisabled = isSubmitting || isLoading || Boolean(data?.checkout) ||
-            (plan.id === 'pro' && hasActivePlan) ||
-            (isLifetime && data?.entitlement?.plan === 'lifetime')
+          const buttonDisabled = isSubmitting || isLoading
 
           let action: React.ReactNode
           if (plan.soon) {
@@ -221,21 +216,11 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               </Link>
             )
           } else {
-            const label = matchingCheckout
-              ? 'Pix gerado'
-              : isActive
-                ? isLifetime ? 'Acesso permanente ativo' : 'Plano Mensal ativo'
-                : plan.id === 'pro' && hasActivePlan
-                  ? 'Plano atual ativo'
-                  : data?.checkout
-                    ? 'Finalize o Pix pendente'
-                    : isLoading
-                      ? 'Verificando conta…'
-                      : isSubmitting && submittingPlan === plan.id
-                        ? <><LoaderCircle aria-hidden="true" className="spin-icon" size={16} />Gerando Pix…</>
-                        : isLifetime && data?.entitlement?.plan === 'pro'
-                          ? 'Fazer upgrade para permanente'
-                          : `Escolher ${plan.name}`
+            const label = isLoading
+              ? 'Verificando conta…'
+              : isSubmitting && submittingPlan === plan.id
+                ? <><LoaderCircle aria-hidden="true" className="spin-icon" size={16} />Gerando Pix…</>
+                : `Escolher ${plan.name}`
             action = (
               <button
                 type="button"
@@ -264,12 +249,6 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               </div>
               <p className="pricing-terms">{plan.terms}</p>
               {action}
-              {matchingCheckout && (
-                <Link href="/pagamento" className="button-light pricing-button">
-                  Continuar pagamento Pix
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
               {requestError?.planId === plan.id && (
                 <div role="alert" aria-live="polite" className="pricing-alert">
                   <AlertTriangle aria-hidden="true" size={16} />

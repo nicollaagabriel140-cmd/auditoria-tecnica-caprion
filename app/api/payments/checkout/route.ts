@@ -249,41 +249,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const now = new Date()
-    const [activeEntitlement] = await db
-      .select({ plan: userEntitlements.plan })
-      .from(userEntitlements)
-      .where(
-        and(
-          eq(userEntitlements.userId, user.id),
-          or(isNull(userEntitlements.expiresAt), gt(userEntitlements.expiresAt, now)),
-        ),
-      )
-      .limit(1)
-
-    if (
-      activeEntitlement &&
-      !(selectedPlan.id === LIFETIME_PLAN.id && activeEntitlement.plan !== LIFETIME_PLAN.id)
-    ) {
-      return json({ error: 'Você já tem um plano ativo.' }, 409)
-    }
-
-    const [activeCheckout] = await db
-      .select()
-      .from(paymentOrders)
-      .where(
-        and(
-          eq(paymentOrders.userId, user.id),
-          eq(paymentOrders.plan, selectedPlan.id),
-          eq(paymentOrders.status, 'pending'),
-          isNotNull(paymentOrders.pixCode),
-          gt(paymentOrders.expiresAt, now),
-        ),
-      )
-      .orderBy(desc(paymentOrders.createdAt))
-      .limit(1)
-
-    if (activeCheckout) return json(await getCheckoutState(user.id))
-
     const externalId = `caprion_${createHash('sha256')
       .update(`${user.id}:${selectedPlan.id}:${idempotencyKey}`)
       .digest('hex')
