@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { chatConversations, chatUsage, userEntitlements } from '@/lib/db/schema'
 import type { ChatMessage } from '@/lib/chat-handler'
-import { FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
+import { ANNUAL_PLAN, FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
 export const metadata: Metadata = { title: 'Conversa — Caprion' }
 
@@ -52,7 +52,7 @@ export default async function ChatPage({
     .limit(1)
 
   const hasLifetimeAccess = entitlement?.plan === LIFETIME_PLAN.id
-  const hasProAccess = entitlement?.plan === PRO_PLAN.id || hasLifetimeAccess
+  const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === ANNUAL_PLAN.id || hasLifetimeAccess
   const messageLimit = hasLifetimeAccess ? null : hasProAccess ? PRO_MESSAGE_LIMIT : FREE_MESSAGE_LIMIT
   const [usage] = await db
     .select({ freeMessages: chatUsage.freeMessages, proMessages: chatUsage.proMessages, proDate: chatUsage.proDate })
@@ -68,7 +68,7 @@ export default async function ChatPage({
   const accessLabel = entitlement?.plan === LIFETIME_PLAN.id
     ? 'Acesso vitalício ativo'
     : hasProAccess
-      ? 'Caprion Pro ativo'
+      ? entitlement?.plan === ANNUAL_PLAN.id ? 'Caprion Anual ativo' : 'Caprion Pro ativo'
       : 'Acesso grátis'
 
   return (

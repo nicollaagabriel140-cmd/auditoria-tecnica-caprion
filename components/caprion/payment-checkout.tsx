@@ -7,7 +7,7 @@ import useSWR from 'swr'
 import { ArrowLeft, Check, CheckCircle2, Clock3, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { SiteHeader } from '@/components/caprion/home/site-header'
 import { PixPaymentPanel } from '@/components/caprion/pix-payment-panel'
-import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT } from '@/lib/plans'
+import { ANNUAL_PLAN, LIFETIME_PLAN, PRO_MESSAGE_LIMIT } from '@/lib/plans'
 
 type CheckoutState = {
   checkout: {
@@ -56,10 +56,13 @@ export function PaymentCheckout() {
 
   const checkout = data?.checkout
   const isLifetime = checkout?.plan === LIFETIME_PLAN.id
-  const planName = isLifetime ? 'Permanente' : 'Mensal'
+  const isAnnual = checkout?.plan === ANNUAL_PLAN.id
+  const planName = isLifetime ? 'Permanente' : isAnnual ? 'Anual' : 'Mensal'
   const features = isLifetime
     ? ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Sem cobranças recorrentes']
-    : [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 30 dias', 'Sem renovação automática']
+    : isAnnual
+      ? [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 12 meses', 'Sem renovação automática']
+      : [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 30 dias', 'Sem renovação automática']
 
   return (
     <main className="marketing-shell checkout-page">
@@ -109,7 +112,9 @@ export function PaymentCheckout() {
           <CheckCircle2 aria-hidden="true" size={40} />
           <h1>Pagamento confirmado</h1>
           <p>
-            Seu plano {data.entitlement.plan === LIFETIME_PLAN.id ? 'Permanente' : 'Mensal'} está ativo.
+            Seu plano {data.entitlement.plan === LIFETIME_PLAN.id
+              ? 'Permanente'
+              : data.entitlement.plan === ANNUAL_PLAN.id ? 'Anual' : 'Mensal'} está ativo.
             Você já pode continuar usando o Caprion.
           </p>
           <Link href="/chat" className="button-light">

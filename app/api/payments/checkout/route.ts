@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { paymentOrders, userEntitlements } from '@/lib/db/schema'
-import { LIFETIME_PLAN, PRO_PLAN } from '@/lib/plans'
+import { ANNUAL_PLAN, LIFETIME_PLAN, PRO_PLAN } from '@/lib/plans'
 import { readSmokePayPixCharge } from '@/lib/payments/smokepay'
 import { enforceRateLimits, getClientIp } from '@/lib/rate-limit'
 
@@ -236,6 +236,8 @@ export async function POST(request: NextRequest) {
   const idempotencyKey = body?.idempotencyKey
   const selectedPlan = body?.plan === PRO_PLAN.id
     ? PRO_PLAN
+    : body?.plan === ANNUAL_PLAN.id
+      ? ANNUAL_PLAN
     : body?.plan === LIFETIME_PLAN.id
       ? LIFETIME_PLAN
       : null
@@ -332,8 +334,10 @@ export async function POST(request: NextRequest) {
         amount: selectedPlan.amountCents / 100,
         external_id: externalId,
         description: selectedPlan.id === LIFETIME_PLAN.id
-          ? 'Caprion - acesso vitalício'
-          : `Caprion Pro - ${PRO_PLAN.durationDays} dias`,
+          ? 'Caprion - acesso permanente'
+          : selectedPlan.id === ANNUAL_PLAN.id
+            ? `Caprion Anual - ${ANNUAL_PLAN.durationDays} dias`
+            : `Caprion Mensal - ${PRO_PLAN.durationDays} dias`,
         webhook_url: WEBHOOK_URL,
       }),
       signal: AbortSignal.timeout(15_000),

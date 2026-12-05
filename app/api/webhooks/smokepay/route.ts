@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { paymentOrders, userEntitlements } from '@/lib/db/schema'
-import { LIFETIME_PLAN, PRO_PLAN } from '@/lib/plans'
+import { ANNUAL_PLAN, LIFETIME_PLAN, PRO_PLAN } from '@/lib/plans'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -225,13 +225,14 @@ export async function POST(request: NextRequest) {
       const isActive = Boolean(existingExpiry && existingExpiry > now)
       const startsAt = isActive ? existingEntitlement!.startsAt : now
       const expiryBase = isActive ? existingExpiry! : now
-      const expiresAt = new Date(expiryBase.getTime() + PRO_PLAN.durationDays * 24 * 60 * 60 * 1000)
+      const paidPlan = currentOrder.plan === ANNUAL_PLAN.id ? ANNUAL_PLAN : PRO_PLAN
+      const expiresAt = new Date(expiryBase.getTime() + paidPlan.durationDays * 24 * 60 * 60 * 1000)
 
       await tx
         .insert(userEntitlements)
         .values({
           userId: currentOrder.userId,
-          plan: PRO_PLAN.id,
+          plan: paidPlan.id,
           startsAt,
           expiresAt,
           paymentOrderId: currentOrder.id,
@@ -240,7 +241,7 @@ export async function POST(request: NextRequest) {
         .onConflictDoUpdate({
           target: userEntitlements.userId,
           set: {
-            plan: PRO_PLAN.id,
+            plan: paidPlan.id,
             startsAt,
             expiresAt,
             paymentOrderId: currentOrder.id,

@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { CAPRION_SYSTEM_PROMPT } from '@/lib/caprion-policy'
 import { db } from '@/lib/db'
 import { chatUsage, userEntitlements } from '@/lib/db/schema'
-import { FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
+import { ANNUAL_PLAN, FREE_MESSAGE_LIMIT, LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
 
 export const maxDuration = 60
 
@@ -297,7 +297,7 @@ export async function POST(request: NextRequest) {
       )
       .limit(1)
     const hasLifetimeAccess = entitlement?.plan === LIFETIME_PLAN.id
-    const hasProAccess = entitlement?.plan === PRO_PLAN.id || hasLifetimeAccess
+    const hasProAccess = entitlement?.plan === PRO_PLAN.id || entitlement?.plan === ANNUAL_PLAN.id || hasLifetimeAccess
     const rawAttachments = latest.attachments ?? []
     if (!Array.isArray(rawAttachments) || rawAttachments.length > MAX_ATTACHMENTS) {
       return errorResponse('Anexe até quatro arquivos por mensagem.', 400)

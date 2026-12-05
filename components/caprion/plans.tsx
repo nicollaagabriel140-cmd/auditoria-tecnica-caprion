@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { AlertTriangle, ArrowRight, Check, LoaderCircle } from 'lucide-react'
 import {
+  ANNUAL_PLAN,
   FREE_MESSAGE_LIMIT,
   LIFETIME_PLAN,
   PRO_MESSAGE_LIMIT,
@@ -39,8 +40,7 @@ type Plan = {
   soon?: boolean
 }
 
-// Mensal = plano Pro (30 dias) e Permanente = plano Vitalício do backend.
-// O plano Anual ainda não existe no backend, por isso aparece como "Em breve".
+// Mensal = plano Pro (30 dias), Anual = plano Pro (365 dias) e Permanente = plano Vitalício.
 const plans: Plan[] = [
   {
     id: PRO_PLAN.id,
@@ -56,14 +56,13 @@ const plans: Plan[] = [
     ],
   },
   {
-    id: 'annual',
+    id: ANNUAL_PLAN.id,
     name: 'Anual',
     tagline: 'Para fazer mais, ao longo do ano.',
-    priceCents: 30000,
+    priceCents: ANNUAL_PLAN.amountCents,
     cadence: '/ ano',
-    terms: 'Disponível em breve',
+    terms: 'Pagamento via Pix, sem renovação automática',
     features: ['Tudo do plano Mensal', '12 meses de acesso'],
-    soon: true,
   },
   {
     id: LIFETIME_PLAN.id,
@@ -102,7 +101,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [notice, setNotice] = useState<string | null>(null)
   const previousCheckoutId = useRef<string | null>(null)
   const [requestError, setRequestError] = useState<{
-    planId: 'pro' | 'lifetime'
+    planId: 'pro' | 'annual' | 'lifetime'
     message: string
     loginHref?: string
   } | null>(null)
@@ -130,7 +129,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
     )
   }, [data, router])
 
-  async function createPixCharge(planId: 'pro' | 'lifetime') {
+  async function createPixCharge(planId: 'pro' | 'annual' | 'lifetime') {
     if (!isAuthenticated || isSubmitting) return
 
     setIsSubmitting(true)
@@ -224,7 +223,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
             action = (
               <button
                 type="button"
-                onClick={() => createPixCharge(plan.id as 'pro' | 'lifetime')}
+                onClick={() => createPixCharge(plan.id as 'pro' | 'annual' | 'lifetime')}
                 disabled={buttonDisabled}
                 className="button-outline pricing-button"
               >
@@ -267,7 +266,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                 <p role="status" className="pricing-status">
                   {isLifetime
                     ? 'Seu acesso permanente está ativo.'
-                    : `Seu plano Mensal está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
+                    : `Seu plano ${plan.name} está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
                 </p>
               )}
               <div className="pricing-divider" />
@@ -292,7 +291,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       <p className="pricing-disclaimer">
         Valores em reais. A conta gratuita inclui {FREE_MESSAGE_LIMIT} mensagens no total e pode
-        ser usada <Link href="/login?next=%2Fchat">aqui</Link>. O plano Mensal dura 30 dias, sem
+        ser usada <Link href="/login?next=%2Fchat">aqui</Link>. Os planos Mensal e Anual não têm
         renovação automática; o Permanente é pagamento único e não expira. O acesso pago é liberado
         após a confirmação do Pix.
       </p>

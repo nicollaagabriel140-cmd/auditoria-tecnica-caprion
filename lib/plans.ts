@@ -9,6 +9,14 @@ export const PRO_PLAN = {
   durationDays: 30,
 } as const
 
+export const ANNUAL_PLAN = {
+  id: 'annual',
+  name: 'Anual',
+  amountCents: 30000,
+  billingPeriod: 'annual',
+  durationDays: 365,
+} as const
+
 export const LIFETIME_PLAN = {
   id: 'lifetime',
   name: 'Vitalício',
