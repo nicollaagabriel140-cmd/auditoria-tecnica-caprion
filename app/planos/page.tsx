@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { SiteHeader } from '@/components/caprion/home/site-header'
 import { Plans } from '@/components/caprion/plans'
-import { TransparencyDisclosure } from '@/components/caprion/transparency-disclosure'
 import { auth } from '@/lib/auth'
 
 export const metadata: Metadata = {
@@ -29,7 +28,6 @@ export default async function PlanosPage() {
       </section>
 
       <Plans isAuthenticated={isAuthenticated} />
-      <TransparencyDisclosure />
     </main>
   )
 }

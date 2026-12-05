@@ -291,9 +291,9 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
 
       <p className="pricing-disclaimer">
         Valores em reais. A conta gratuita inclui {FREE_MESSAGE_LIMIT} mensagens no total e pode
-        ser usada <Link href="/login?next=%2Fchat">aqui</Link>. Os planos Mensal e Anual não têm
-        renovação automática; o Permanente é pagamento único e não expira. O acesso pago é liberado
-        após a confirmação do Pix.
+        ser usada <Link href="/login?next=%2Fchat">aqui</Link>. Os planos Mensal (30 dias) e Anual
+        (12 meses) são pagos via Pix, sem renovação automática; o Permanente é pagamento único e não
+        expira. O acesso pago é liberado após a confirmação do Pix.
       </p>
     </>
   )
