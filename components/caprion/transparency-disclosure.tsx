@@ -21,7 +21,6 @@ const details = [
 export function TransparencyDisclosure() {
   return (
     <section id="como-funciona" aria-labelledby="transparency-title" className="transparency">
-      <p className="section-kicker">ACESSO · PRIVACIDADE · SEGURANÇA</p>
       <h2 id="transparency-title">
         Por dentro da <em>Caprion.</em>
       </h2>
