@@ -20,11 +20,11 @@ export default async function PlanosPage() {
       <header className="flex items-center justify-between">
         <Logo />
         <Link
-          href="/chat"
+          href="/"
           className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" />
-          Voltar ao chat
+          Voltar ao início
         </Link>
       </header>
 
@@ -33,10 +33,10 @@ export default async function PlanosPage() {
           Planos
         </p>
         <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
-          Escolha o plano <em className="text-sun">ideal para você.</em>
+          Escolha como <em className="text-sun">ir mais longe.</em>
         </h1>
         <p className="plans-intro-copy mx-auto mt-6 max-w-lg text-base leading-relaxed text-foreground">
-          Comece com o acesso grátis, escolha 30 dias de Pro ou faça um pagamento único pelo acesso vitalício. O acesso é liberado assim que o pagamento do Pix é confirmado.
+          Três formas de fazer parte. Escolha a que acompanha seu ritmo.
         </p>
       </section>
 

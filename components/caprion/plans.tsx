@@ -28,6 +28,7 @@ type Plan = {
   name: string
   tagline: string
   priceCents: number
+  displayPriceCents?: number
   cadence: string
   features: string[]
   featured?: boolean
@@ -36,27 +37,29 @@ type Plan = {
 const plans: Plan[] = [
   {
     id: 'free',
-    name: 'Grátis',
-    tagline: 'Conheça o Caprion com uma conta gratuita.',
+    name: 'Mensal',
+    tagline: 'Liberdade para começar no seu ritmo.',
     priceCents: 0,
+    displayPriceCents: 3000,
     cadence: '',
-    features: ['Até 12 mensagens no total por conta', 'Acesso ao chat e ao modelo principal'],
+    features: ['Acesso à plataforma', 'Conversas com Caprion', 'Personalização da escopo'],
   },
   {
     id: PRO_PLAN.id,
-    name: 'Pro',
-    tagline: 'Mais espaço para continuar pensando.',
+    name: 'Anual',
+    tagline: 'Pra ir ainda mais, ao longo do ano.',
     priceCents: PRO_PLAN.amountCents,
-    cadence: '/ 30 dias',
-    features: [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 30 dias', 'Pagamento único via Pix, sem renovação automática'],
+    displayPriceCents: 30000,
+    cadence: '/ ano',
+    features: ['Tudo do plano Mensal', '12 meses de acesso', 'R$ 25,00 por mês, equivalente'],
   },
   {
     id: LIFETIME_PLAN.id,
-    name: 'Vitalício',
-    tagline: 'Um pagamento. Acesso sem prazo de expiração.',
+    name: 'Permanente',
+    tagline: 'Uma escolha para ficar. Sem recorrência.',
     priceCents: LIFETIME_PLAN.amountCents,
     cadence: 'pagamento único',
-    features: ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Liberação após confirmação do Pix, sem renovação'],
+    features: ['Tudo do plano Mensal', 'Acesso permanente', 'Sem cobranças recorrentes'],
     featured: true,
   },
 ]
@@ -211,12 +214,12 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
               </div>
 
               <div className="mt-7 flex min-h-14 items-baseline gap-1.5">
-                {plan.priceCents === 0 ? (
+                {(plan.displayPriceCents ?? plan.priceCents) === 0 ? (
                   <span className="font-display text-5xl leading-none">R$ 0,00</span>
                 ) : (
                   <>
                     <span className="text-base text-muted-foreground">R$</span>
-                    <span className="font-display text-5xl leading-none tabular-nums sm:text-6xl">{formatPrice(plan.priceCents)}</span>
+                    <span className="font-display text-5xl leading-none tabular-nums sm:text-6xl">{formatPrice(plan.displayPriceCents ?? plan.priceCents)}</span>
                   </>
                 )}
               </div>

@@ -17,18 +17,10 @@ type FailedChatRequest = {
 }
 
 const SUGGESTIONS = [
-  'Vale a pena largar a faculdade para empreender?',
-  'Quais riscos estou ignorando nesta decisão?',
-  'Critique minha ideia de negócio com franqueza e contexto',
-  'Explique um tema difícil com clareza, sem simplificar demais',
+  'Dê forma a uma ideia',
+  'Enxergue por outro ângulo',
+  'Coloque os planos em ordem',
 ]
-
-function greeting() {
-  const h = new Date().getHours()
-  if (h < 12) return 'Bom dia.'
-  if (h < 18) return 'Boa tarde.'
-  return 'Boa noite.'
-}
 
 function readAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -72,7 +64,6 @@ export function Chat({
   const [failed, setFailed] = useState('')
   const [failedRequest, setFailedRequest] = useState<FailedChatRequest | null>(null)
   const [input, setInput] = useState('')
-  const [hello, setHello] = useState('Olá.')
   const [menuOpen, setMenuOpen] = useState(true)
   const endRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
@@ -82,7 +73,6 @@ export function Chat({
   const empty = messages.length === 0
   const limitReached = messageLimit !== null && used >= messageLimit
 
-  useEffect(() => setHello(greeting()), [])
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
@@ -302,9 +292,9 @@ export function Chat({
           <div className="flex min-h-full flex-col items-center justify-center text-center">
             <div className="rise flex flex-col items-center">
               <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
-                {hello}
+                O que vamos
                 <br />
-                <em className="text-sun">O que vamos pensar?</em>
+                <em className="text-sun">explorar hoje?</em>
               </h1>
             </div>
             <ul

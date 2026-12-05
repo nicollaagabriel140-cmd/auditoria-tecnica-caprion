@@ -1,5 +1,5 @@
 /* Caprion preview compatibility layer — visual language from the supplied reference screens. */
-.preview-marketing,.preview-login,.preview-chat{position:relative;background:#080909 url('/caprion-waves.svg') center/cover fixed;color:#f3f1ee;min-height:100dvh}
+.preview-marketing,.preview-login,.preview-chat{position:relative;background:#080909 url('/caprion-reference-bg.svg') center/cover fixed;color:#f3f1ee;min-height:100dvh}
 .preview-marketing>* ,.preview-login>* ,.preview-chat>*{position:relative;z-index:1}
 .preview-marketing a,.preview-login a{color:inherit;text-decoration:none}
 .preview-marketing .site-header,.preview-home .site-header{width:min(100% - 96px,1392px);height:82px;margin:auto;padding:0;border-bottom:1px solid rgba(255,255,255,.1)}
