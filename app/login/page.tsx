@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { ArrowLeft } from 'lucide-react'
+import Link from 'next/link'
 import { LoginForm } from '@/components/caprion/login-form'
 import { Logo } from '@/components/caprion/logo'
 
@@ -18,32 +20,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const initialMode = mode === 'criar' ? 'criar' : 'entrar'
 
   return (
-    <main className="preview-login mx-auto flex min-h-dvh w-full flex-col">
-      <header className="flex items-center justify-between">
+    <main className="login-shell">
+      <div className="login-top">
         <Logo />
-        <a
-          href="/planos"
-          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          ← Voltar ao início
-        </a>
-      </header>
-
-      <div className="login-layout flex flex-1 items-center justify-center gap-16 py-10 lg:justify-between">
-        <section className="login-message rise hidden max-w-xl lg:block">
-          <h2 className="font-display text-[5.5rem] leading-[0.95] text-balance">
-            As ideias não precisam de <em className="text-sun">limites.</em>
-          </h2>
-          <p className="mt-8 max-w-md text-lg leading-relaxed text-muted-foreground">
-            Uma nova perspectiva está a uma conversa de distância.
-          </p>
-        </section>
-        <LoginForm redirectTo={redirectTo} initialMode={initialMode} />
+        <Link href="/" className="back-link">
+          <ArrowLeft size={15} aria-hidden="true" /> Voltar ao início
+        </Link>
       </div>
-
-      <footer className="text-center text-xs text-muted-foreground/70 lg:text-left">
-        © {new Date().getFullYear()} Caprion
-      </footer>
+      <LoginForm redirectTo={redirectTo} initialMode={initialMode} />
     </main>
   )
 }

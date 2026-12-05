@@ -1,36 +1,42 @@
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
+export function BrandSymbol() {
+  return (
+    <span className="site-brand-symbol" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/images/caprion-symbol.png" alt="" />
+    </span>
+  )
+}
+
+// Mantido por compatibilidade com arquivos antigos que ainda possam existir no repositório.
 export function Mark({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/images/mark-light.png"
-      alt=""
-      aria-hidden
-      className={cn('h-auto w-10 select-none', className)}
-    />
+    <img src="/images/caprion-symbol.png" alt="" aria-hidden className={className} />
   )
 }
 
 export function Logo({
   className,
-  markClassName,
+  compact = false,
   href = '/',
 }: {
   className?: string
-  markClassName?: string
+  compact?: boolean
   href?: string
+  markClassName?: string
 }) {
   return (
     <Link
       href={href}
       aria-label="Caprion"
-      className={cn('inline-flex items-center gap-[9px] text-foreground', className)}
+      className={cn('site-brand', compact && 'is-compact', className)}
     >
-      <Mark className={cn('w-[37px]', markClassName)} />
-      <span className="font-sans text-xl leading-none font-semibold tracking-[-0.05em]">
-        caprion<span className="text-sun">.</span>
+      <BrandSymbol />
+      <span>
+        caprion<span className="brand-period">.</span>
       </span>
     </Link>
   )

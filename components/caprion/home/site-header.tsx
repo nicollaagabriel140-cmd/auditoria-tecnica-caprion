@@ -1,27 +1,45 @@
+import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from '@/components/caprion/logo'
 
-export function SiteHeader() {
+const NAV = [
+  { key: 'inicio', href: '/', label: 'Início' },
+  { key: 'explorar', href: '/chat', label: 'Explorar' },
+  { key: 'planos', href: '/planos', label: 'Planos' },
+] as const
+
+export function SiteHeader({
+  active,
+  isAuthenticated = false,
+}: {
+  active: 'inicio' | 'planos'
+  isAuthenticated?: boolean
+}) {
   return (
-    <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-10 sm:py-7">
+    <header className="site-header">
       <Logo />
-      <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-2">
-        <Link href="#modelo" className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground md:inline-flex">
-          Modelo
-        </Link>
-        <Link href="#seguranca" className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline-flex">
-          Segurança
-        </Link>
-        <Link href="/planos" className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-4">
-          Planos
-        </Link>
-        <Link href="/login" className="rounded-full px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:px-4">
-          Entrar
-        </Link>
-        <Link href="/login?mode=criar" className="glass rounded-full px-4 py-2 text-sm transition-colors hover:bg-white/10 sm:px-5">
-          Criar conta
-        </Link>
+      <nav className="site-nav" aria-label="Principal">
+        {NAV.map((item) => (
+          <Link
+            key={item.key}
+            href={item.href}
+            className={item.key === active ? 'is-active' : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
+      <div className="site-header-actions">
+        {!isAuthenticated && (
+          <Link className="button-light header-cta" href="/login">
+            Entrar <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+        <Link className="button-light header-cta" href="/chat">
+          {isAuthenticated ? 'Abrir chat' : 'Começar agora'}{' '}
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      </div>
     </header>
   )
 }

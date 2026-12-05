@@ -1,51 +1,35 @@
 import type { Metadata } from 'next'
-import { ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
-import { Logo } from '@/components/caprion/logo'
+import { SiteHeader } from '@/components/caprion/home/site-header'
 import { Plans } from '@/components/caprion/plans'
 import { TransparencyDisclosure } from '@/components/caprion/transparency-disclosure'
 import { auth } from '@/lib/auth'
 
 export const metadata: Metadata = {
   title: 'Planos — Caprion',
-  description: 'Compare o plano grátis com 12 mensagens permanentes, o Caprion Pro com 80 mensagens por dia e o acesso vitalício ilimitado, pago uma única vez via Pix.',
+  description:
+    'Compare o acesso grátis com 12 mensagens, o plano Mensal com 80 mensagens por dia e o acesso Permanente ilimitado, pago uma única vez via Pix.',
 }
 export const dynamic = 'force-dynamic'
 
 export default async function PlanosPage() {
   const { data: session } = await auth.getSession()
+  const isAuthenticated = Boolean(session?.user)
 
   return (
-    <main className="preview-marketing plans-page mx-auto min-h-dvh w-full px-5 py-6 sm:px-10 sm:py-9">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Voltar ao início
-        </Link>
-      </header>
+    <main className="marketing-shell plans-page">
+      <SiteHeader active="planos" isAuthenticated={isAuthenticated} />
 
-      <section className="plans-intro rise relative isolate mx-auto max-w-2xl py-14 text-center sm:py-20">
-        <p className="mb-5 text-xs tracking-[0.28em] text-sun uppercase">
-          Planos
-        </p>
-        <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
-          Escolha como <em className="text-sun">ir mais longe.</em>
+      <section className="pricing-intro">
+        <h1>
+          Escolha como
+          <br />
+          <em>ir mais longe.</em>
         </h1>
-        <p className="plans-intro-copy mx-auto mt-6 max-w-lg text-base leading-relaxed text-foreground">
-          Três formas de fazer parte. Escolha a que acompanha seu ritmo.
-        </p>
+        <p>Comece grátis ou escolha a forma de fazer parte que acompanha o seu ritmo.</p>
       </section>
 
-      <Plans isAuthenticated={Boolean(session?.user)} />
+      <Plans isAuthenticated={isAuthenticated} />
       <TransparencyDisclosure />
-
-      <p className="mt-14 pb-6 text-center text-sm leading-relaxed text-foreground/85">
-        Valores em reais. O acesso Pro ou Vitalício é liberado após a confirmação do Pix.
-      </p>
     </main>
   )
 }

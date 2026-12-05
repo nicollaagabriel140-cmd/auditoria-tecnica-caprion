@@ -1,26 +1,19 @@
 'use client'
 
-import { ArrowUp, Menu, Plus, RotateCcw, Square } from 'lucide-react'
+import { ArrowUp, Menu, RotateCcw, Square } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { type ChatMessage, sendToCaprion } from '@/lib/chat-handler'
-import { ChatAttachments, type PendingAttachment } from './chat-attachments'
+import { AttachButton, AttachmentList, type PendingAttachment } from './chat-attachments'
 import { ChatSidebar, type ConversationSummary } from './chat-sidebar'
 import { FREE_MESSAGE_LIMIT } from '@/lib/plans'
-import { Logo } from './logo'
 
 type FailedChatRequest = {
   messageId: string
   text: string
   attachments: PendingAttachment[]
 }
-
-const SUGGESTIONS = [
-  'Dê forma a uma ideia',
-  'Enxergue por outro ângulo',
-  'Coloque os planos em ordem',
-]
 
 function readAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -64,7 +57,7 @@ export function Chat({
   const [failed, setFailed] = useState('')
   const [failedRequest, setFailedRequest] = useState<FailedChatRequest | null>(null)
   const [input, setInput] = useState('')
-  const [menuOpen, setMenuOpen] = useState(true)
+  const [menuOpen, setMenuOpen] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -216,6 +209,17 @@ export function Chat({
     }
   }
 
+  function send() {
+    const retry = failedRequest && input.trim() === failedRequest.text.trim()
+      ? failedRequest
+      : null
+    void submit(
+      retry?.text ?? input,
+      retry?.attachments ?? pendingAttachments,
+      retry?.messageId,
+    )
+  }
+
   function closeMenu() {
     setMenuOpen(false)
     window.requestAnimationFrame(() => menuButtonRef.current?.focus())
@@ -248,33 +252,11 @@ export function Chat({
     if (conversationIdRef.current === id) reset()
   }
 
-  return (
-    <div className="preview-chat mx-auto flex h-[100dvh] w-full max-w-4xl flex-col overflow-x-hidden px-4 sm:px-8">
-      <header className="flex items-center justify-between py-5">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            ref={menuButtonRef}
-            aria-label="Abrir menu"
-            aria-haspopup="dialog"
-            aria-expanded={menuOpen}
-            className="glass grid size-11 place-items-center rounded-full transition-colors hover:bg-white/15"
-          >
-            <Menu className="size-5" />
-          </button>
-          <Logo href="/" markClassName="w-9" />
-        </div>
-        <button
-          type="button"
-          onClick={reset}
-          aria-label="Nova conversa"
-          className="glass grid size-11 place-items-center rounded-full transition-colors hover:bg-white/15"
-        >
-          <Plus className="size-5" />
-        </button>
-      </header>
+  const lastMessage = messages[messages.length - 1]
+  const showThinking = busy && !(lastMessage?.role === 'assistant' && lastMessage.text)
 
+  return (
+    <div className="workspace">
       <ChatSidebar
         open={menuOpen}
         onClose={closeMenu}
@@ -287,134 +269,134 @@ export function Chat({
         onDelete={removeConversation}
       />
 
-      <div className="scroll-soft min-h-0 flex-1 overflow-y-auto pb-6">
-        {empty ? (
-          <div className="flex min-h-full flex-col items-center justify-center text-center">
-            <div className="rise flex flex-col items-center">
-              <h1 className="font-display text-5xl leading-[1] text-balance sm:text-7xl">
+      <section className="workspace-main">
+        <header className="workspace-header">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            ref={menuButtonRef}
+            aria-label="Abrir menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            className="workspace-icon mobile-menu"
+          >
+            <Menu size={18} aria-hidden="true" />
+          </button>
+          <div className="workspace-header-right">
+            {limitReached && (
+              <Link href="/planos" className="model-pill">
+                Ver planos
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <div className={`workspace-content${empty ? '' : ' has-conversation'}`}>
+          {empty ? (
+            <div className="workspace-welcome">
+              <h1>
                 O que vamos
                 <br />
-                <em className="text-sun">explorar hoje?</em>
+                <em>explorar hoje?</em>
               </h1>
+              <p>Uma pergunta, uma ideia ou um novo ponto de vista.</p>
             </div>
-            <ul
-              className="rise mt-12 grid w-full max-w-2xl gap-2.5 sm:grid-cols-2"
-              style={{ animationDelay: '160ms' }}
-            >
-              {SUGGESTIONS.map((s) => (
-                <li key={s}>
-                  <button
-                    type="button"
-                    onClick={() => submit(s)}
-                    className="chat-suggestion w-full rounded-lg px-5 py-4 text-left text-sm leading-snug text-foreground transition-all hover:border-white/25 hover:bg-white/5"
-                  >
-                    {s}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-8 pt-4">
-            {messages.map((m) => {
-              if (m.role === 'user') {
-                return (
-                  <div key={m.id} className="rise flex justify-end">
-                    <div className="glass max-w-[85%] rounded-3xl rounded-br-lg px-5 py-3 text-[15px] leading-relaxed">
-                      {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+          ) : (
+            <div className="chat-messages">
+              {messages.map((m) =>
+                m.role === 'user' ? (
+                  <div key={m.id} className="chat-message">
+                    <span className="chat-avatar" aria-hidden="true">V</span>
+                    <div className="chat-message-body">
+                      <p className="chat-author">Você</p>
+                      {m.text && <p>{m.text}</p>}
                       {m.attachments && m.attachments.length > 0 && (
-                        <ul className="flex flex-wrap gap-2" aria-label="Arquivos anexados">
+                        <ul className="attach-chips" aria-label="Arquivos anexados">
                           {m.attachments.map((attachment) => (
-                            <li key={attachment.id ?? attachment.name} className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/15 px-3 py-1.5 text-xs">
-                              <span className="max-w-40 truncate">{attachment.name}</span>
+                            <li key={attachment.id ?? attachment.name} className="attach-chip">
+                              <span>{attachment.name}</span>
                             </li>
                           ))}
                         </ul>
                       )}
                     </div>
                   </div>
-                )
-              }
-              return (
-                <div key={m.id} className="rise flex gap-4">
-                  <div className="glass-deep min-w-0 flex-1 rounded-3xl rounded-tl-lg px-6 py-5 text-[15px] leading-[1.75] [&_a]:text-sun [&_a]:underline [&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-2xl [&_pre]:bg-black/30 [&_pre]:p-4 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_strong]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5">
-                    <ReactMarkdown>{m.text}</ReactMarkdown>
+                ) : (
+                  <div key={m.id} className="chat-message">
+                    <span className="chat-avatar" aria-hidden="true">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/images/caprion-symbol.png" alt="" />
+                    </span>
+                    <div className="chat-message-body">
+                      <p className="chat-author">Caprion</p>
+                      <div className="md">
+                        <ReactMarkdown>{m.text}</ReactMarkdown>
+                      </div>
+                    </div>
+                  </div>
+                ),
+              )}
+              {showThinking && (
+                <div className="chat-message" role="status">
+                  <span className="chat-avatar" aria-hidden="true">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/images/caprion-symbol.png" alt="" />
+                  </span>
+                  <div className="chat-message-body">
+                    <p className="chat-author">Caprion</p>
+                    <span className="sr-only">Caprion está pensando</span>
+                    <div className="chat-dots" aria-hidden="true">
+                      {[0, 1, 2].map((i) => (
+                        <span key={i} style={{ animationDelay: `${i * 0.18}s` }} />
+                      ))}
+                    </div>
                   </div>
                 </div>
-              )
-            })}
-            {busy && (
-              <div className="flex items-center" role="status">
-                <span className="sr-only">Caprion está pensando</span>
-                <div className="flex gap-1.5" aria-hidden>
-                  {[0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      className="h-px w-5 rounded-full bg-sun"
-                      style={{
-                        animation: 'tide 1.4s ease-in-out infinite',
-                        animationDelay: `${i * 0.18}s`,
-                      }}
-                    />
-                  ))}
+              )}
+              {failed && (
+                <div role="alert">
+                  <p className="chat-error">{failed}</p>
+                  {failedRequest && (
+                    <button type="button" onClick={retryFailedRequest} className="chat-retry">
+                      <RotateCcw aria-hidden="true" size={14} />
+                      Tentar de novo
+                    </button>
+                  )}
                 </div>
-              </div>
-            )}
-            {failed && (
-              <div className="flex flex-col items-center gap-2 text-center" role="alert">
-                <p className="text-sm text-red-200/90">{failed}</p>
-                {failedRequest && (
-                  <button
-                    type="button"
-                    onClick={retryFailedRequest}
-                    className="inline-flex items-center gap-2 text-sm text-sun underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun"
-                  >
-                    <RotateCcw aria-hidden="true" className="size-3.5" />
-                    Tentar de novo
-                  </button>
-                )}
-              </div>
-            )}
-            <div ref={endRef} />
-          </div>
-        )}
-      </div>
+              )}
+              <div ref={endRef} />
+            </div>
+          )}
+        </div>
 
-      <div className="pb-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:pb-[calc(env(safe-area-inset-bottom)+1.75rem)]">
-        {limitReached && (
-          <p
-            role="status"
-            className="glass mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl px-5 py-3 text-sm"
-          >
-            <span className="text-muted-foreground">
-              Você usou as {messageLimit} mensagens do limite atual.
-            </span>
-            <Link href="/planos" className="text-sun underline underline-offset-4">
-              Assinar um plano
-            </Link>
-          </p>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit(input)
-          }}
-          className="glass-deep rounded-[1.75rem] p-2 focus-within:border-white/30"
-        >
-          {attachmentError && (
-            <p role="alert" className="px-4 pt-2 text-sm text-red-200/90">
-              {attachmentError}
+        <div className="workspace-composer-wrap">
+          {limitReached && (
+            <p role="status" className="limit-notice">
+              <span>Você usou as {messageLimit} mensagens do limite atual.</span>
+              <Link href="/planos">Assinar um plano</Link>
             </p>
           )}
-          <ChatAttachments
+          <AttachmentList
             files={pendingAttachments}
             disabled={busy || limitReached}
-            onSelect={addAttachments}
             onRemove={(id) => {
               setPendingAttachments((current) => current.filter((file) => file.id !== id))
               setAttachmentError('')
             }}
+          />
+          {attachmentError && (
+            <p role="alert" className="chat-form-error">
+              {attachmentError}
+            </p>
+          )}
+          <form
+            className="workspace-composer"
+            onSubmit={(e) => {
+              e.preventDefault()
+              send()
+            }}
           >
+            <AttachButton disabled={busy || limitReached} onSelect={addAttachments} />
             <label htmlFor="mensagem" className="sr-only">
               Mensagem para o Caprion
             </label>
@@ -425,7 +407,7 @@ export function Chat({
               value={input}
               disabled={limitReached}
               placeholder={
-                limitReached ? 'Limite do plano grátis atingido' : 'Escreva com calma…'
+                limitReached ? 'Limite do plano grátis atingido' : 'Pergunte à Caprion…'
               }
               onChange={(e) => {
                 setInput(e.target.value)
@@ -440,41 +422,36 @@ export function Chat({
                   e.keyCode !== 229
                 ) {
                   e.preventDefault()
-            const retry = failedRequest && input.trim() === failedRequest.text.trim()
-              ? failedRequest
-              : null
-            submit(
-              retry?.text ?? input,
-              retry?.attachments ?? pendingAttachments,
-              retry?.messageId,
-            )
-
+                  send()
                 }
               }}
-              className="block min-w-0 max-h-44 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-relaxed outline-none placeholder:text-foreground/55"
             />
             {busy ? (
               <button
                 type="button"
                 onClick={stop}
                 aria-label="Interromper"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                className="composer-send"
               >
-                <Square className="size-3.5 fill-current" />
+                <Square size={14} fill="currentColor" aria-hidden="true" />
               </button>
             ) : (
               <button
                 type="submit"
                 disabled={(!input.trim() && pendingAttachments.length === 0) || limitReached}
                 aria-label="Enviar"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-all hover:bg-white disabled:bg-white/15 disabled:text-foreground/40"
+                className="composer-send"
               >
-                <ArrowUp className="size-4" />
+                <ArrowUp size={17} aria-hidden="true" />
               </button>
             )}
-          </ChatAttachments>
-        </form>
-      </div>
+          </form>
+          <p className="composer-disclaimer">
+            Caprion pode cometer erros. Suas conversas ficam salvas na sua conta; evite compartilhar
+            informações sensíveis.
+          </p>
+        </div>
+      </section>
     </div>
   )
 }

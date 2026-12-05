@@ -1,10 +1,10 @@
 'use client'
 
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { authClient } from '@/lib/auth-client'
-import { cn } from '@/lib/utils'
 
 type Mode = 'entrar' | 'criar'
 type Step = 'access' | 'verify' | 'recover'
@@ -19,7 +19,6 @@ export function LoginForm({
   const router = useRouter()
   const [mode, setMode] = useState<Mode>(initialMode)
   const [step, setStep] = useState<Step>('access')
-  const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
@@ -29,18 +28,29 @@ export function LoginForm({
   const nameId = useId()
   const emailId = useId()
   const passId = useId()
+  const confirmId = useId()
   const verificationCodeId = useId()
   const isSignup = mode === 'criar'
+
+  function switchMode(next: Mode) {
+    setMode(next)
+    setStep('access')
+    setNotice(null)
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setNotice(null)
-    setIsSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') ?? '').trim()
     const password = String(formData.get('password') ?? '')
     const name = String(formData.get('name') ?? '').trim()
+    if (isSignup && password !== String(formData.get('confirm') ?? '')) {
+      setNotice('As senhas não coincidem.')
+      return
+    }
+    setIsSubmitting(true)
     setEmail(email)
 
     try {
@@ -159,134 +169,152 @@ export function LoginForm({
     }
   }
 
+  const showSignupCopy = isSignup && step === 'access'
+
   return (
-      <div className="login-panel glass rise w-full max-w-[32rem] rounded-[2rem] p-7 sm:p-9">
-      {step === 'access' ? (
-        <>
-          <div
-            role="group"
-            aria-label="Tipo de acesso"
-            className="mb-8 grid grid-cols-2 rounded-full bg-black/20 p-1"
-      >
-        {(['criar', 'entrar'] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={mode === item}
-            onClick={() => {
-              setMode(item)
-              setNotice(null)
-            }}
-            className={cn(
-              'rounded-full py-2 text-sm transition-colors',
-              mode === item
-                ? 'bg-white/90 font-medium text-[#111215] shadow-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {item === 'entrar' ? 'Entrar' : 'Criar conta'}
-          </button>
-        ))}
+    <section className="login-layout">
+      <div className="login-message">
+        {showSignupCopy ? (
+          <>
+            <h1>
+              Seu espaço para
+              <br />
+              pensar <em>livre.</em>
+            </h1>
+            <p>Crie sua conta e comece a explorar ideias sem limites.</p>
+          </>
+        ) : (
+          <>
+            <h1>
+              As ideias não
+              <br />
+              precisam de <em>limites.</em>
+            </h1>
+            <p>Uma nova perspectiva está a uma conversa de distância.</p>
+          </>
+        )}
       </div>
 
-      <h1 className="font-display text-4xl leading-[1.05] text-balance">
-        {isSignup ? 'Crie sua conta na ' : 'Entre na '}
-        <em className="text-sun">Caprion.</em>
-      </h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {isSignup
-          ? 'Crie seu espaço e continue explorando.'
-          : 'Acesse seu espaço para continuar explorando.'}
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-        {isSignup && (
-          <Field id={nameId} label="Nome">
-            <input
-              id={nameId}
-              name="name"
-              autoComplete="name"
-              required
-              placeholder="Como devemos chamar você"
-              className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
-            />
-          </Field>
-        )}
-        <Field id={emailId} label="E-mail">
-          <input
-            id={emailId}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="seu@email.com"
-            value={email}
-            onChange={(event) => setEmail(event.currentTarget.value)}
-            className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
-          />
-        </Field>
-        <Field id={passId} label="Senha">
-          <div className="flex items-center">
-            <input
-              id={passId}
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete={isSignup ? 'new-password' : 'current-password'}
-              required
-              minLength={8}
-              placeholder="Sua senha"
-              className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-              className="mr-2 grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-        </Field>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
-          className="group mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#111215] transition-all hover:bg-white disabled:cursor-wait disabled:opacity-70"
-        >
-          {isSubmitting ? 'Aguarde…' : isSignup ? 'Criar minha conta' : 'Entrar no Caprion'}
-          <span className="grid size-10 place-items-center rounded-full bg-[#111215] text-[#f7efe4] transition-transform group-hover:translate-x-0.5">
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </span>
-        </button>
-      </form>
-          {!isSignup && (
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              Esqueceu a senha?{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('entrar')
-                  setStep('recover')
-                  setNotice(null)
-                }}
-                className="text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-              >
-                Recuperar acesso
-              </button>
+      <div className="login-card">
+        {step === 'access' ? (
+          <>
+            <h2>{isSignup ? 'Crie sua conta' : 'Entre na Caprion'}</h2>
+            <p>
+              {isSignup
+                ? 'Leva menos de um minuto para começar.'
+                : 'Acesse seu espaço e continue explorando.'}
             </p>
-          )}
-        </>
-      ) : step === 'verify' ? (
-        <section aria-labelledby="verification-title">
-          <h1 id="verification-title" className="font-display text-4xl leading-[1.05] text-balance">
-            Confirme seu <em className="text-sun">e-mail.</em>
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Digite o código enviado para {verificationEmail}.
-          </p>
-          <form onSubmit={handleVerify} className="mt-8 flex flex-col gap-4">
-            <Field id={verificationCodeId} label="Código de confirmação">
+
+            <form onSubmit={handleSubmit} className="login-form">
+              {isSignup && (
+                <>
+                  <label htmlFor={nameId}>Nome</label>
+                  <input
+                    id={nameId}
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    placeholder="Seu nome"
+                  />
+                </>
+              )}
+              <label htmlFor={emailId}>E-mail</label>
+              <input
+                id={emailId}
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+              />
+              <label htmlFor={passId}>Senha</label>
+              <input
+                id={passId}
+                name="password"
+                type="password"
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                required
+                minLength={8}
+                placeholder={isSignup ? 'Crie uma senha (mínimo de 8 caracteres)' : 'Sua senha'}
+              />
+              {isSignup && (
+                <>
+                  <label htmlFor={confirmId}>Confirmar senha</label>
+                  <input
+                    id={confirmId}
+                    name="confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    placeholder="Repita a senha"
+                  />
+                </>
+              )}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+                className="button-light login-submit"
+              >
+                {isSubmitting ? 'Aguarde…' : isSignup ? 'Criar conta' : 'Entrar'}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </form>
+
+            {notice && (
+              <p role="alert" className="login-notice">
+                {notice}
+              </p>
+            )}
+
+            {!isSignup && (
+              <div className="login-link-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('recover')
+                    setNotice(null)
+                  }}
+                >
+                  Esqueceu a senha? Recuperar acesso
+                </button>
+              </div>
+            )}
+
+            <div className="login-bottom">
+              {isSignup ? (
+                <>
+                  Já tem uma conta?{' '}
+                  <button type="button" onClick={() => switchMode('entrar')}>
+                    Entrar <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  Ainda não tem conta?{' '}
+                  <button type="button" onClick={() => switchMode('criar')}>
+                    Criar conta <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="login-bottom">
+              Ainda não escolheu um plano?{' '}
+              <Link href="/planos">
+                Ver planos <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </>
+        ) : step === 'verify' ? (
+          <section aria-labelledby="verification-title">
+            <h2 id="verification-title">Confirme seu e-mail</h2>
+            <p>Digite o código enviado para {verificationEmail}.</p>
+            <form onSubmit={handleVerify} className="login-form">
+              <label htmlFor={verificationCodeId}>Código de confirmação</label>
               <input
                 id={verificationCodeId}
                 name="verificationCode"
@@ -299,115 +327,85 @@ export function LoginForm({
                 value={verificationCode}
                 onChange={(event) => setVerificationCode(event.target.value)}
                 placeholder="Digite o código"
-                className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
               />
-            </Field>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
-              className="mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#111215] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
-            >
-              {isSubmitting ? 'Aguarde…' : 'Confirmar e-mail'}
-              <span className="grid size-10 place-items-center rounded-full bg-[#111215] text-[#f7efe4]">
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </span>
-            </button>
-          </form>
-          <div className="mt-5 flex items-center justify-between gap-4 text-sm">
-            <button
-              type="button"
-              onClick={handleResendVerification}
-              disabled={isResending}
-              className="text-muted-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:text-foreground disabled:opacity-60"
-            >
-              {isResending ? 'Reenviando…' : 'Reenviar código'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStep('access')
-                setNotice(null)
-              }}
-              className="text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Voltar
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section aria-labelledby="recover-title">
-          <h1 id="recover-title" className="font-display text-4xl leading-[1.05] text-balance">
-            Recuperar <em className="text-sun">acesso.</em>
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Informe o e-mail da sua conta. Se houver uma conta com esse endereço, enviaremos as instruções de recuperação.
-          </p>
-          <form onSubmit={handlePasswordResetRequest} className="mt-8 flex flex-col gap-4">
-            <Field id={emailId} label="E-mail">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+                className="button-light login-submit"
+              >
+                {isSubmitting ? 'Aguarde…' : 'Confirmar e-mail'}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </form>
+            {notice && (
+              <p role="alert" className="login-notice">
+                {notice}
+              </p>
+            )}
+            <div className="login-link-row">
+              <button type="button" onClick={handleResendVerification} disabled={isResending}>
+                {isResending ? 'Reenviando…' : 'Reenviar código'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('access')
+                  setNotice(null)
+                }}
+              >
+                Voltar
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section aria-labelledby="recover-title">
+            <h2 id="recover-title">Recuperar acesso</h2>
+            <p>
+              Informe o e-mail da sua conta. Se houver uma conta com esse endereço, enviaremos as
+              instruções de recuperação.
+            </p>
+            <form onSubmit={handlePasswordResetRequest} className="login-form">
+              <label htmlFor={emailId}>E-mail</label>
               <input
                 id={emailId}
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="voce@exemplo.com"
+                placeholder="seu@email.com"
                 value={email}
                 onChange={(event) => setEmail(event.currentTarget.value)}
-                className="w-full bg-transparent px-4 py-3.5 text-[15px] outline-none placeholder:text-foreground/35"
               />
-            </Field>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              aria-busy={isSubmitting}
-              className="mt-2 flex items-center justify-between rounded-full bg-[#f7efe4] py-1.5 pr-1.5 pl-6 text-[15px] font-medium text-[#111215] transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-70"
-            >
-              {isSubmitting ? 'Enviando…' : 'Enviar instruções'}
-              <span className="grid size-10 place-items-center rounded-full bg-[#111215] text-[#f7efe4]">
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </span>
-            </button>
-          </form>
-          <button
-            type="button"
-            onClick={() => {
-              setStep('access')
-              setNotice(null)
-            }}
-            className="mt-5 text-sm text-muted-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:text-foreground"
-          >
-            Voltar para entrar
-          </button>
-        </section>
-      )}
-      {notice && (
-        <p role="alert" className="mt-4 text-sm leading-relaxed text-sun">
-          {notice}
-        </p>
-      )}
-    </div>
-  )
-}
-
-function Field({
-  id,
-  label,
-  children,
-}: {
-  id: string
-  label: string
-  children: React.ReactNode
-}) {
-  return (
-    <div>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block pl-1 text-xs tracking-[0.12em] text-muted-foreground uppercase"
-      >
-        {label}
-      </label>
-      <div className="glass-field overflow-hidden rounded-2xl">{children}</div>
-    </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+                className="button-light login-submit"
+              >
+                {isSubmitting ? 'Enviando…' : 'Enviar instruções'}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </form>
+            {notice && (
+              <p role="alert" className="login-notice">
+                {notice}
+              </p>
+            )}
+            <div className="login-link-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('access')
+                  setNotice(null)
+                }}
+              >
+                Voltar para entrar
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
+    </section>
   )
 }

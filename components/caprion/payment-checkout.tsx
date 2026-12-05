@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { ArrowLeft, CheckCircle2, Clock3, LoaderCircle } from 'lucide-react'
-import { Logo } from '@/components/caprion/logo'
+import { ArrowLeft, Check, CheckCircle2, Clock3, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { SiteHeader } from '@/components/caprion/home/site-header'
 import { PixPaymentPanel } from '@/components/caprion/pix-payment-panel'
-import { LIFETIME_PLAN } from '@/lib/plans'
+import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT } from '@/lib/plans'
 
 type CheckoutState = {
   checkout: {
@@ -32,8 +32,10 @@ async function fetchCheckoutState(url: string): Promise<CheckoutState> {
   return response.json() as Promise<CheckoutState>
 }
 
-const formatPrice = (amountCents: number) =>
-  (amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const splitPrice = (valueCents: number) => ({
+  whole: Math.floor(valueCents / 100).toLocaleString('pt-BR'),
+  cents: `,${String(valueCents % 100).padStart(2, '0')}`,
+})
 
 export function PaymentCheckout() {
   const router = useRouter()
@@ -48,81 +50,92 @@ export function PaymentCheckout() {
     }
   }, [error, router])
 
+  const refresh = useCallback(() => {
+    void mutate()
+  }, [mutate])
+
   const checkout = data?.checkout
   const isLifetime = checkout?.plan === LIFETIME_PLAN.id
-  const planName = isLifetime ? 'Vitalício' : 'Pro'
+  const planName = isLifetime ? 'Permanente' : 'Mensal'
+  const features = isLifetime
+    ? ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Sem cobranças recorrentes']
+    : [`Até ${PRO_MESSAGE_LIMIT} mensagens por dia`, 'Acesso Pro por 30 dias', 'Sem renovação automática']
 
   return (
-    <main className="preview-payment mx-auto flex min-h-dvh w-full flex-col px-5 py-6 sm:px-10 sm:py-9">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <Link href="/planos" className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft aria-hidden="true" className="size-4" /> Voltar aos planos
-        </Link>
-      </header>
+    <main className="marketing-shell checkout-page">
+      <SiteHeader active="planos" isAuthenticated />
 
-      <section className="payment-shell mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-12">
-        {isLoading ? (
-          <div role="status" className="flex flex-col items-center gap-3 py-16 text-center">
-            <LoaderCircle aria-hidden="true" className="size-7 animate-spin text-sun" />
-            <p className="text-sm text-muted-foreground">Carregando seu pagamento…</p>
-          </div>
-        ) : checkout ? (
-          <div className="payment-card rounded-[2rem] border border-white/10 bg-black/20 p-6 sm:p-9">
-            <div className="text-center">
-              <p className="mb-3 text-xs tracking-[0.24em] text-sun uppercase">Pagamento seguro via Pix</p>
-              <h1 className="font-display text-5xl leading-none">Finalize sua assinatura</h1>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Escaneie o QR Code com o aplicativo do seu banco ou copie o código Pix abaixo.
-              </p>
-            </div>
-
-            <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
-              <div>
-                <p className="text-xs text-muted-foreground">Plano escolhido</p>
-                <p className="mt-1 font-medium">Caprion {planName}</p>
-              </div>
-              <p className="font-display text-3xl tabular-nums">{formatPrice(checkout.amountCents)}</p>
-            </div>
-
-            <PixPaymentPanel payment={checkout} planName={planName} />
-            <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs leading-relaxed text-muted-foreground">
-              <Clock3 aria-hidden="true" className="size-4 shrink-0" />
-              Esta página atualiza automaticamente quando o pagamento for confirmado.
-            </p>
-          </div>
-        ) : data?.entitlement ? (
-          <div role="status" className="rounded-[2rem] border border-white/10 bg-black/20 p-8 text-center sm:p-10">
-            <CheckCircle2 aria-hidden="true" className="mx-auto size-10 text-sun" />
-            <h1 className="mt-5 font-display text-5xl">Pagamento confirmado</h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Seu plano {data.entitlement.plan === LIFETIME_PLAN.id ? 'Vitalício' : 'Pro'} está ativo. Você já pode continuar usando o Caprion.
-            </p>
-            <Link href="/chat" className="mt-7 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-white">
-              Ir para o chat
+      {isLoading ? (
+        <section role="status" className="checkout-state">
+          <LoaderCircle aria-hidden="true" className="spin-icon" size={28} />
+          <p>Carregando seu pagamento…</p>
+        </section>
+      ) : checkout ? (
+        <section className="checkout-grid">
+          <aside className="checkout-summary">
+            <Link href="/planos" className="checkout-back">
+              <ArrowLeft size={16} aria-hidden="true" />
+              Voltar aos planos
             </Link>
-          </div>
-        ) : error ? (
-          <div role="alert" className="rounded-[2rem] border border-white/10 bg-black/20 p-8 text-center">
-            <h1 className="font-display text-4xl">Não foi possível carregar</h1>
-            <p className="mt-3 text-sm text-muted-foreground">Não conseguimos consultar seu pagamento agora. Tente novamente.</p>
-            <button type="button" onClick={() => void mutate()} className="mt-6 rounded-full border border-white/20 px-5 py-3 text-sm hover:bg-white/10">
-              Tentar novamente
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-[2rem] border border-white/10 bg-black/20 p-8 text-center">
-            <h1 className="font-display text-4xl">Nenhum Pix pendente</h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Escolha um plano para gerar sua cobrança Pix. Se o pagamento expirou, você pode iniciar uma nova cobrança.
+            <h1>
+              Plano <em>{planName}</em>
+            </h1>
+            <div className="checkout-price">
+              <span>R$</span>
+              <strong>{splitPrice(checkout.amountCents).whole}</strong>
+              <span>{splitPrice(checkout.amountCents).cents}</span>
+            </div>
+            <ul>
+              {features.map((feature) => (
+                <li key={feature}>
+                  <Check size={16} aria-hidden="true" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            <p className="checkout-note">
+              <ShieldCheck size={18} aria-hidden="true" />
+              Depois da confirmação do banco, seu acesso é ativado automaticamente na sua conta.
             </p>
-            <Link href="/planos" className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-white">
-              Ver planos
-            </Link>
-          </div>
-        )}
-
-      </section>
+            <p className="checkout-note">
+              <Clock3 size={18} aria-hidden="true" />
+              Esta página atualiza sozinha quando o pagamento for confirmado.
+            </p>
+          </aside>
+          <PixPaymentPanel payment={checkout} planName={planName} onExpire={refresh} />
+        </section>
+      ) : data?.entitlement ? (
+        <section role="status" className="checkout-state">
+          <CheckCircle2 aria-hidden="true" size={40} />
+          <h1>Pagamento confirmado</h1>
+          <p>
+            Seu plano {data.entitlement.plan === LIFETIME_PLAN.id ? 'Permanente' : 'Mensal'} está ativo.
+            Você já pode continuar usando o Caprion.
+          </p>
+          <Link href="/chat" className="button-light">
+            Ir para o chat
+          </Link>
+        </section>
+      ) : error ? (
+        <section role="alert" className="checkout-state">
+          <h1>Não foi possível carregar</h1>
+          <p>Não conseguimos consultar seu pagamento agora. Tente novamente.</p>
+          <button type="button" onClick={() => void mutate()} className="button-outline">
+            Tentar novamente
+          </button>
+        </section>
+      ) : (
+        <section className="checkout-state">
+          <h1>Nenhum Pix pendente</h1>
+          <p>
+            Escolha um plano para gerar sua cobrança Pix. Se o pagamento expirou, você pode iniciar
+            uma nova cobrança.
+          </p>
+          <Link href="/planos" className="button-light">
+            Ver planos
+          </Link>
+        </section>
+      )}
     </main>
   )
 }

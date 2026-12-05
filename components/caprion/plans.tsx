@@ -4,8 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
-import { AlertTriangle, Check, Infinity as InfinityIcon, LoaderCircle } from 'lucide-react'
-import { LIFETIME_PLAN, PRO_MESSAGE_LIMIT, PRO_PLAN } from '@/lib/plans'
+import { AlertTriangle, ArrowRight, Check, LoaderCircle } from 'lucide-react'
+import {
+  FREE_MESSAGE_LIMIT,
+  LIFETIME_PLAN,
+  PRO_MESSAGE_LIMIT,
+  PRO_PLAN,
+} from '@/lib/plans'
 
 type CheckoutState = {
   checkout: {
@@ -24,34 +29,41 @@ type CheckoutState = {
 }
 
 type Plan = {
-  id: 'free' | 'pro' | 'lifetime'
+  id: 'pro' | 'annual' | 'lifetime'
   name: string
   tagline: string
   priceCents: number
-  displayPriceCents?: number
   cadence: string
+  terms: string
   features: string[]
-  featured?: boolean
+  soon?: boolean
 }
 
+// Mensal = plano Pro (30 dias) e Permanente = plano Vitalício do backend.
+// O plano Anual ainda não existe no backend, por isso aparece como "Em breve".
 const plans: Plan[] = [
   {
-    id: 'free',
+    id: PRO_PLAN.id,
     name: 'Mensal',
     tagline: 'Liberdade para começar no seu ritmo.',
-    priceCents: 0,
-    displayPriceCents: 3000,
-    cadence: '',
-    features: ['Acesso à plataforma', 'Conversas com Caprion', 'Personalização da escopo'],
+    priceCents: PRO_PLAN.amountCents,
+    cadence: '/ 30 dias',
+    terms: 'Pagamento via Pix, sem renovação automática',
+    features: [
+      `Até ${PRO_MESSAGE_LIMIT} mensagens por dia`,
+      'Acesso Pro por 30 dias',
+      'Conversas salvas na sua conta',
+    ],
   },
   {
-    id: PRO_PLAN.id,
+    id: 'annual',
     name: 'Anual',
-    tagline: 'Pra ir ainda mais, ao longo do ano.',
-    priceCents: PRO_PLAN.amountCents,
-    displayPriceCents: 30000,
+    tagline: 'Para fazer mais, ao longo do ano.',
+    priceCents: 30000,
     cadence: '/ ano',
-    features: ['Tudo do plano Mensal', '12 meses de acesso', 'R$ 25,00 por mês, equivalente'],
+    terms: 'Disponível em breve',
+    features: ['Tudo do plano Mensal', '12 meses de acesso'],
+    soon: true,
   },
   {
     id: LIFETIME_PLAN.id,
@@ -59,16 +71,15 @@ const plans: Plan[] = [
     tagline: 'Uma escolha para ficar. Sem recorrência.',
     priceCents: LIFETIME_PLAN.amountCents,
     cadence: 'pagamento único',
-    features: ['Tudo do plano Mensal', 'Acesso permanente', 'Sem cobranças recorrentes'],
-    featured: true,
+    terms: 'Acesso permanente à plataforma',
+    features: ['Mensagens ilimitadas', 'Acesso permanente à experiência Pro', 'Sem cobranças recorrentes'],
   },
 ]
 
-const formatPrice = (valueCents: number) =>
-  (valueCents / 100).toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
+const splitPrice = (valueCents: number) => ({
+  whole: Math.floor(valueCents / 100).toLocaleString('pt-BR'),
+  cents: `,${String(valueCents % 100).padStart(2, '0')}`,
+})
 
 async function fetchCheckoutState(url: string): Promise<CheckoutState> {
   const response = await fetch(url, { cache: 'no-store' })
@@ -182,131 +193,130 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
   }
 
   return (
-    <div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {plans.map((plan, index) => {
-          const isPaid = plan.id !== 'free'
+    <>
+      <section className="pricing-grid section-container">
+        {plans.map((plan) => {
+          const price = splitPrice(plan.priceCents)
           const isLifetime = plan.id === 'lifetime'
           const matchingCheckout = data?.checkout?.plan === plan.id
           const hasActivePlan = Boolean(data?.entitlement)
-          const activeUntil = plan.id === data?.entitlement?.plan
-            ? formatDate(data.entitlement.expiresAt)
-            : null
+          const isActive = data?.entitlement?.plan === plan.id
+          const activeUntil = isActive ? formatDate(data?.entitlement?.expiresAt ?? null) : null
           const buttonDisabled = isSubmitting || isLoading || Boolean(data?.checkout) ||
             (plan.id === 'pro' && hasActivePlan) ||
             (isLifetime && data?.entitlement?.plan === 'lifetime')
 
+          let action: React.ReactNode
+          if (plan.soon) {
+            action = (
+              <button type="button" disabled className="button-outline pricing-button">
+                Em breve
+              </button>
+            )
+          } else if (!isAuthenticated) {
+            action = (
+              <Link href="/login?next=%2Fplanos" className="button-outline pricing-button">
+                Escolher {plan.name}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )
+          } else {
+            const label = matchingCheckout
+              ? 'Pix gerado'
+              : isActive
+                ? isLifetime ? 'Acesso permanente ativo' : 'Plano Mensal ativo'
+                : plan.id === 'pro' && hasActivePlan
+                  ? 'Plano atual ativo'
+                  : data?.checkout
+                    ? 'Finalize o Pix pendente'
+                    : isLoading
+                      ? 'Verificando conta…'
+                      : isSubmitting && submittingPlan === plan.id
+                        ? <><LoaderCircle aria-hidden="true" className="spin-icon" size={16} />Gerando Pix…</>
+                        : isLifetime && data?.entitlement?.plan === 'pro'
+                          ? 'Fazer upgrade para permanente'
+                          : `Escolher ${plan.name}`
+            action = (
+              <button
+                type="button"
+                onClick={() => createPixCharge(plan.id as 'pro' | 'lifetime')}
+                disabled={buttonDisabled}
+                className="button-outline pricing-button"
+              >
+                {label}
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            )
+          }
+
           return (
-            <article
-              key={plan.id}
-              style={{ animationDelay: `${index * 90}ms` }}
-              className="rise plan-card relative flex flex-col rounded-[1.75rem] p-6 sm:p-7"
-            >
-              {plan.featured && (
-                <span className="absolute -top-3 left-6 rounded-full bg-sun px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-[#111215] uppercase">Acesso permanente</span>
-              )}
-              <div className="flex items-start justify-between gap-3 pt-2">
-                <div>
-                  <h3 className="font-display text-4xl">{plan.name}</h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{plan.tagline}</p>
-                </div>
-                {isLifetime && <InfinityIcon className="mt-1 size-5 shrink-0 text-sun" aria-label="Sem expiração" />}
+            <article key={plan.id} className="pricing-card">
+              <h2>
+                {plan.name}
+                {plan.soon && <span className="pricing-badge">EM BREVE</span>}
+              </h2>
+              <p className="pricing-desc">{plan.tagline}</p>
+              <div className="price">
+                <span>R$</span>
+                <strong>{price.whole}</strong>
+                <span className="cents">{price.cents}</span>
+                <small>{plan.cadence}</small>
               </div>
-
-              <div className="mt-7 flex min-h-14 items-baseline gap-1.5">
-                {(plan.displayPriceCents ?? plan.priceCents) === 0 ? (
-                  <span className="font-display text-5xl leading-none">R$ 0,00</span>
-                ) : (
-                  <>
-                    <span className="text-base text-muted-foreground">R$</span>
-                    <span className="font-display text-5xl leading-none tabular-nums sm:text-6xl">{formatPrice(plan.displayPriceCents ?? plan.priceCents)}</span>
-                  </>
-                )}
-              </div>
-              {plan.cadence && <p className="mt-1 min-h-5 text-xs text-muted-foreground">{plan.cadence}</p>}
-
-              <ul className="mt-6 flex flex-1 flex-col gap-3 border-t border-white/10 pt-5">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm leading-relaxed">
-                    <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sun" />
-                    <span className="text-foreground/90">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {!isPaid ? (
-                <Link href="/login?next=%2Fchat" className="mt-7 rounded-full border border-white/25 py-3.5 text-center text-sm font-medium transition-colors hover:bg-white/10">
-                  Acessar o chat grátis
-                </Link>
-              ) : !isAuthenticated ? (
-                <Link href="/login?next=%2Fplanos" className={`mt-7 rounded-full py-3.5 text-center text-sm font-medium transition-colors ${plan.featured ? 'bg-[#f7efe4] text-[#111215] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}>
-                  Entrar ou criar conta
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => createPixCharge(plan.id as 'pro' | 'lifetime')}
-                  disabled={buttonDisabled}
-                  className={`mt-7 flex items-center justify-center gap-2 rounded-full py-3.5 text-center text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${plan.featured ? 'bg-[#f7efe4] text-[#111215] hover:bg-white' : 'border border-white/25 hover:bg-white/10'}`}
-                >
-                  {matchingCheckout
-                    ? 'Pix gerado abaixo'
-                    : data?.entitlement?.plan === plan.id
-                      ? isLifetime ? 'Acesso vitalício ativo' : 'Plano Pro ativo'
-                      : plan.id === 'pro' && hasActivePlan
-                        ? 'Plano atual ativo'
-                        : data?.checkout
-                          ? 'Finalize o Pix pendente'
-                          : isLoading
-                            ? 'Verificando conta…'
-                            : isSubmitting && submittingPlan === plan.id
-                              ? <><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Gerando Pix…</>
-                              : isLifetime && data?.entitlement?.plan === 'pro'
-                                ? 'Fazer upgrade para vitalício'
-                                : isLifetime ? 'Adquirir acesso vitalício' : 'Assinar Pro via Pix'}
-                </button>
-              )}
+              <p className="pricing-terms">{plan.terms}</p>
+              {action}
               {matchingCheckout && (
-                <Link
-                  href="/pagamento"
-                  className="mt-3 rounded-full bg-sun px-4 py-3.5 text-center text-sm font-semibold text-[#111215] transition-colors hover:bg-[#f7efe4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
-                >
+                <Link href="/pagamento" className="button-light pricing-button">
                   Continuar pagamento Pix
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               )}
-
               {requestError?.planId === plan.id && (
-                <div
-                  role="alert"
-                  aria-live="polite"
-                  className="mt-3 flex items-start gap-2.5 rounded-2xl border border-red-200/25 bg-red-950/35 px-4 py-3 text-left text-[13px] leading-relaxed text-red-100"
-                >
-                  <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-red-200" />
+                <div role="alert" aria-live="polite" className="pricing-alert">
+                  <AlertTriangle aria-hidden="true" size={16} />
                   <p>
                     {requestError.message}
                     {requestError.loginHref && (
-                      <> {' '}<Link href={requestError.loginHref} className="font-medium underline underline-offset-4">Entrar novamente</Link></>
+                      <>
+                        {' '}
+                        <Link href={requestError.loginHref}>Entrar novamente</Link>
+                      </>
                     )}
                   </p>
                 </div>
               )}
-              {isPaid && data?.entitlement?.plan === plan.id && (
-                <p role="status" className="mt-3 text-center text-sm text-sun">
-                  {isLifetime ? 'Seu acesso permanente está ativo.' : `Seu Pro está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
+              {isActive && (
+                <p role="status" className="pricing-status">
+                  {isLifetime
+                    ? 'Seu acesso permanente está ativo.'
+                    : `Seu plano Mensal está ativo${activeUntil ? ` até ${activeUntil}` : ''}.`}
                 </p>
               )}
+              <div className="pricing-divider" />
+              <ul>
+                {plan.features.map((feature) => (
+                  <li key={feature}>
+                    <Check size={14} aria-hidden="true" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
             </article>
           )
         })}
-      </div>
+      </section>
+
       {notice && !data?.checkout && (
-        <p role="status" className="mx-auto mt-4 max-w-3xl text-center text-sm leading-relaxed text-sun">
+        <p role="status" className="pricing-status">
           {notice}
         </p>
       )}
-      <p className="mx-auto mt-6 max-w-3xl text-center text-sm leading-relaxed text-foreground/85">
-        Valores em reais. O plano Pro dura 30 dias; o Vitalício é pagamento único e não expira. O acesso pago é liberado após a confirmação do Pix.
+
+      <p className="pricing-disclaimer">
+        Valores em reais. A conta gratuita inclui {FREE_MESSAGE_LIMIT} mensagens no total e pode
+        ser usada <Link href="/login?next=%2Fchat">aqui</Link>. O plano Mensal dura 30 dias, sem
+        renovação automática; o Permanente é pagamento único e não expira. O acesso pago é liberado
+        após a confirmação do Pix.
       </p>
-    </div>
+    </>
   )
 }

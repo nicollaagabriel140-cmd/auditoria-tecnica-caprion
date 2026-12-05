@@ -1,8 +1,8 @@
 'use client'
 
-import { useId, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 type PixPayment = {
   amountCents: number
@@ -10,14 +10,48 @@ type PixPayment = {
   expiresAt: string
 }
 
-export function PixPaymentPanel({ payment, planName = 'Pro' }: { payment: PixPayment; planName?: string }) {
+const brl = (cents: number) =>
+  (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+function formatRemaining(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const minutes = String(Math.floor(total / 60)).padStart(2, '0')
+  const seconds = String(total % 60).padStart(2, '0')
+  return `${minutes}:${seconds}`
+}
+
+export function PixPaymentPanel({
+  payment,
+  planName = 'Mensal',
+  onExpire,
+}: {
+  payment: PixPayment
+  planName?: string
+  onExpire?: () => void
+}) {
   const codeId = useId()
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
-  const expiresAt = new Date(payment.expiresAt)
-  const formattedExpiry = Number.isFinite(expiresAt.getTime())
-    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(expiresAt)
-    : null
+  const [now, setNow] = useState(() => Date.now())
+  const notified = useRef(false)
+
+  const expiresAtMs = new Date(payment.expiresAt).getTime()
+  const hasExpiry = Number.isFinite(expiresAtMs)
+  const remaining = hasExpiry ? expiresAtMs - now : Number.POSITIVE_INFINITY
+  const expired = hasExpiry && remaining <= 0
+
+  useEffect(() => {
+    if (!hasExpiry) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [hasExpiry])
+
+  useEffect(() => {
+    if (expired && !notified.current) {
+      notified.current = true
+      onExpire?.()
+    }
+  }, [expired, onExpire])
 
   async function copyPixCode() {
     setCopyError(false)
@@ -31,58 +65,79 @@ export function PixPaymentPanel({ payment, planName = 'Pro' }: { payment: PixPay
   }
 
   return (
-    <section
-      aria-labelledby={`${codeId}-title`}
-      className="mt-6 rounded-3xl border border-white/10 bg-black/20 p-5"
-    >
-      <div className="flex flex-col items-center gap-4 text-center">
-        <div className="rounded-2xl bg-white p-3">
-          <QRCodeSVG
-            value={payment.pixCode}
-            size={208}
-            level="M"
-            title={`QR Code Pix para o plano ${planName} Caprion`}
-            includeMargin
-          />
-        </div>
-        <div>
-          <h3 id={`${codeId}-title`} className="text-sm font-semibold">
-            Escaneie para pagar
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Depois da confirmação do banco, seu acesso {planName} será ativado.
-            {formattedExpiry ? ` Pix válido até ${formattedExpiry}.` : ''}
-          </p>
-        </div>
+    <div className="checkout-card">
+      <h2>Pague com PIX</h2>
+      <p className="checkout-sub">
+        Abra o app do seu banco, escolha pagar com PIX e escaneie o código.
+      </p>
+
+      <div className={`pix-qr-wrap${expired ? ' is-expired' : ''}`}>
+        <QRCodeSVG
+          className="pix-qr"
+          value={payment.pixCode}
+          size={212}
+          level="M"
+          title={`QR Code Pix para o plano ${planName} Caprion`}
+        />
+        {expired && (
+          <div className="pix-expired">
+            <p>Código expirado</p>
+            <button type="button" onClick={() => onExpire?.()}>
+              Atualizar
+            </button>
+          </div>
+        )}
       </div>
 
-      <label htmlFor={codeId} className="sr-only">
-        Código Pix copia e cola
-      </label>
-      <textarea
-        id={codeId}
-        readOnly
-        rows={3}
-        value={payment.pixCode}
-        className="mt-5 w-full resize-none rounded-2xl border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-sun"
-      />
-      <button
-        type="button"
-        onClick={copyPixCode}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-white/20 py-3 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun"
-      >
-        {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
-        {copied ? 'Código copiado' : 'Copiar Pix copia e cola'}
-      </button>
-      <p className="sr-only" aria-live="polite">
-        {copied ? 'Código Pix copiado.' : ''}
-        {copyError ? 'Não foi possível copiar automaticamente. Selecione o código e copie.' : ''}
-      </p>
-      {copyError && (
-        <p role="status" className="mt-2 text-center text-xs text-sun">
-          Selecione o código acima e copie manualmente.
-        </p>
+      <div className="pix-amount">
+        <strong>{brl(payment.amountCents)}</strong>
+      </div>
+      {hasExpiry && (
+        <div className="pix-timer">
+          {expired ? (
+            'Esta cobrança expirou.'
+          ) : (
+            <>
+              Expira em <strong>{formatRemaining(remaining)}</strong>
+            </>
+          )}
+        </div>
       )}
-    </section>
+
+      <div className="pix-copy">
+        <label htmlFor={codeId}>Pix copia e cola</label>
+        <div className="pix-copy-row">
+          <input id={codeId} readOnly value={payment.pixCode} />
+          <button type="button" onClick={copyPixCode} disabled={expired}>
+            {copied ? (
+              <Check size={16} aria-hidden="true" />
+            ) : (
+              <Copy size={16} aria-hidden="true" />
+            )}
+            <span>{copied ? 'Copiado' : 'Copiar'}</span>
+          </button>
+        </div>
+        <p className="sr-only" aria-live="polite">
+          {copied ? 'Código Pix copiado.' : ''}
+          {copyError ? 'Não foi possível copiar automaticamente. Selecione o código e copie.' : ''}
+        </p>
+        {copyError && (
+          <p role="status" className="pix-expired-note">
+            Selecione o código acima e copie manualmente.
+          </p>
+        )}
+      </div>
+
+      <ol className="pix-steps">
+        <li>Abra o app do seu banco e entre na área PIX.</li>
+        <li>Escaneie o QR Code ou cole o código copiado.</li>
+        <li>Confirme o pagamento. Seu acesso é liberado após a confirmação do banco.</li>
+      </ol>
+
+      <div className="pix-status">
+        <span className="pix-spinner" aria-hidden="true" />
+        Aguardando pagamento
+      </div>
+    </div>
   )
 }
