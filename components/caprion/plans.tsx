@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import useSWR from 'swr'
 import { AlertTriangle, ArrowRight, Check, LoaderCircle } from 'lucide-react'
+import styles from './plans-alignment.module.css'
 import {
   ANNUAL_PLAN,
   FREE_MESSAGE_LIMIT,
@@ -234,7 +235,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
           }
 
           return (
-            <article key={plan.id} className="pricing-card">
+            <article key={plan.id} className={`pricing-card ${styles.card}`}>
               <h2>
                 {plan.name}
                 {plan.soon && <span className="pricing-badge">EM BREVE</span>}
@@ -246,7 +247,7 @@ export function Plans({ isAuthenticated }: { isAuthenticated: boolean }) {
                 <span className="cents">{price.cents}</span>
                 <small>{plan.cadence}</small>
               </div>
-              <p className="pricing-terms">{plan.terms}</p>
+              <p className={`pricing-terms ${styles.terms}`}>{plan.terms}</p>
               {action}
               {requestError?.planId === plan.id && (
                 <div role="alert" aria-live="polite" className="pricing-alert">

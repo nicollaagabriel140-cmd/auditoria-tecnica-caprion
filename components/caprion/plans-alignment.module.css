@@ -1,0 +1,10 @@
+.card {
+  container-name: plan-card;
+  container-type: inline-size;
+}
+
+@container plan-card (max-width: 300px) {
+  .card:last-child .terms {
+    min-height: 2.4em;
+  }
+}
