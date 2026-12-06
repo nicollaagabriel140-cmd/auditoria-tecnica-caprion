@@ -35,8 +35,11 @@ export function SiteHeader({
             Entrar <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         )}
-        <Link className="button-light header-cta" href="/chat">
-          {isAuthenticated ? 'Abrir chat' : 'Começar agora'}{' '}
+        <Link
+          className="button-light header-cta"
+          href={isAuthenticated ? '/chat' : '/registro?next=%2Fchat'}
+        >
+          {isAuthenticated ? 'Abrir chat' : 'Criar conta'}{' '}
           <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>

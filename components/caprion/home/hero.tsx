@@ -15,7 +15,7 @@ export function Hero() {
           passa pela sua mente.
         </p>
         <div className="hero-actions">
-          <Link className="button-light" href="/chat">
+          <Link className="button-light" href="/registro?next=%2Fchat">
             Começar a explorar <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
           <Link className="button-outline" href="/planos">
